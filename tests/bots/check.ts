@@ -9,21 +9,25 @@ import type { Craft } from '../../src/sim/types';
 /** The hardest stop map is allowed to beat these bots; everything else must be finished. */
 const MAY_FAIL: Record<string, string[]> = { Toki: ['rem3'], Badak: ['rem3'], 'Si Kembar': ['rem3'] };
 
+export function legal(craft: Craft) {
+  it('is a legal craft with valid wires', () => {
+    expect(missing(craft)).toEqual([]);
+    for (const p of craft.parts) expect(placeError(craft, p.type, p.x, p.y, p.rot, p.id)).toBeNull();
+    const all = [...craft.parts, ...craft.nodes];
+    for (const w of craft.wires) {
+      const from = blockDef(all.find((b) => b.id === w.from[0])!.type);
+      const to = blockDef(all.find((b) => b.id === w.to[0])!.type);
+      expect(from.outputs.map((p) => p.id)).toContain(w.from[1]);
+      expect(to.inputs.map((p) => p.id)).toContain(w.to[1]);
+    }
+  });
+}
+
 /** Each bot has its own test file so vitest spreads the races over workers. */
 export function checkBot(name: string) {
   const craft: Craft = name === 'starter' ? starterCraft('s') : BOTS.find((b) => b.craft.name === name)!.craft;
   describe(name, () => {
-    it('is a legal craft with valid wires', () => {
-      expect(missing(craft)).toEqual([]);
-      for (const p of craft.parts) expect(placeError(craft, p.type, p.x, p.y, p.rot, p.id)).toBeNull();
-      const all = [...craft.parts, ...craft.nodes];
-      for (const w of craft.wires) {
-        const from = blockDef(all.find((b) => b.id === w.from[0])!.type);
-        const to = blockDef(all.find((b) => b.id === w.to[0])!.type);
-        expect(from.outputs.map((p) => p.id)).toContain(w.from[1]);
-        expect(to.inputs.map((p) => p.id)).toContain(w.to[1]);
-      }
-    });
+    legal(craft);
     const tracks = name === 'starter' ? TRACKS.filter((t) => t.id === 'oval' || t.id === 'pantai') : TRACKS;
     for (const t of tracks) {
       if (MAY_FAIL[name]?.includes(t.id)) continue;

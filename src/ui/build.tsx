@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BOTS } from '../sim/bots';
+import { ALL_BOTS } from '../sim/bots';
 import { CHASSIS_SIZES, CHASSIS_TYPES, partList, PARTS } from '../sim/catalog';
 import { footprint, loadOf, missing, partAt, placeError, prune, slotFull, stats, uid } from '../sim/craft';
 import type { ChassisSize, ChassisType, Craft } from '../sim/types';
@@ -89,7 +89,7 @@ function Shelf({ onClose }: { onClose: () => void }) {
       <h3>Pelajari rover bot</h3>
       <p class="note">Bot dirakit dengan komponen yang sama. Salin, buka wiring-nya, lalu ubah sesukamu.</p>
       <ul class="shelf">
-        {BOTS.map((b) => (
+        {ALL_BOTS.map((b) => (
           <li key={b.craft.id}>
             <i style={{ background: b.craft.color }} />
             <span><b>{b.craft.name}</b><small>{b.how}</small></span>
@@ -116,7 +116,7 @@ function StatBars({ craft }: { craft: Craft }) {
       {rows.map(([k, v, t]) => (
         <div key={k}><dt>{k}</dt><dd>{t}</dd><span><i style={{ width: `${Math.min(100, v * 100)}%` }} /></span></div>
       ))}
-      <p>Berat total {s.mass.toFixed(0)} kg</p>
+      <p>Berat total {s.mass.toFixed(0)} kg, HP {CHASSIS_SIZES[craft.chassis.size].hp}</p>
     </dl>
   );
 }
@@ -318,9 +318,9 @@ function PartsStep({ stage, craft, next }: { stage: Stage; craft: Craft; next: (
       <aside class="panel left">
         <h2><b>2</b>Pasang komponen</h2>
         <p class={`need ${need.length ? '' : 'ok'}`}>{need.length ? `Masih butuh ${need.join(' dan ')}.` : 'Siap jalan. Tambah sensor lalu lanjut ke wiring.'}</p>
-        {(['drive', 'sensor'] as const).map((g) => (
+        {(['drive', 'sensor', 'weapon'] as const).map((g) => (
           <section key={g}>
-            <h3>{g === 'drive' ? 'Penggerak' : 'Sensor'}</h3>
+            <h3>{{ drive: 'Penggerak', sensor: 'Sensor', weapon: 'Senjata' }[g]}</h3>
             <ul class="palette">
               {fits.filter((d) => d.group === g).map((d) => {
                 const full = slotFull(craft, d);

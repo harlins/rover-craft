@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { starterCraft, emptyCraft, blockHeight, BOTS } from '../sim/bots';
+import { starterCraft, emptyCraft, blockHeight, isBot } from '../sim/bots';
+import { getTrack } from '../sim/track';
 import { PARTS } from '../sim/catalog';
 import { uid } from '../sim/craft';
 import type { Block, Craft } from '../sim/types';
@@ -7,6 +8,7 @@ import type { Block, Craft } from '../sim/types';
 const KEY = 'rover-craft:v1';
 const TOP = 10;
 
+/** `time` is seconds on tracks and points in arenas. */
 export interface RecordEntry { craftId: string; name: string; color: string; time: number; at: number; bot: boolean }
 
 interface Saved {
@@ -137,30 +139,32 @@ export const setLastTrack = (id: string) => commit({ lastTrack: id });
 export function addRecord(trackId: string, craft: Craft, time: number): number | null {
   const { list, rank } = rankInto(state.records[trackId] ?? [], {
     craftId: craft.id, name: craft.name, color: craft.color, time, at: Date.now(),
-    bot: BOTS.some((b) => b.craft.id === craft.id),
-  });
+    bot: isBot(craft.id),
+  }, getTrack(trackId).arena);
   if (rank !== null) commit({ records: { ...state.records, [trackId]: list } });
   return rank;
 }
 
-/** Runs are deterministic, so the same craft with the same time is the same run, not a new record. */
-export function rankInto(list: RecordEntry[], e: RecordEntry): { list: RecordEntry[]; rank: number | null } {
+/** Lowest time first, or highest score first with `high`. Runs are deterministic, so the same craft with the same time is the same run, not a new record. */
+export function rankInto(list: RecordEntry[], e: RecordEntry, high = false): { list: RecordEntry[]; rank: number | null } {
   const same = list.findIndex((r) => r.craftId === e.craftId && Math.abs(r.time - e.time) < 0.005);
   if (same >= 0) return { list, rank: same + 1 };
-  const next = [...list, e].sort((a, b) => a.time - b.time).slice(0, TOP);
+  const next = [...list, e].sort((a, b) => (high ? b.time - a.time : a.time - b.time)).slice(0, TOP);
   const at = next.indexOf(e);
   return { list: next, rank: at < 0 ? null : at + 1 };
 }
 
-/** Board position for a freshly added part: sensors stack on the left, drives on the right. */
+/** Board position for a freshly added part: sensors stack on the left, drives and weapons on the right. */
 export function boardSpot(craft: Craft, type: string): { bx: number; by: number } {
-  const g = PARTS[type].group;
-  const same = craft.parts.filter((p) => PARTS[p.type].group === g);
+  const left = PARTS[type].group === 'sensor';
+  const same = craft.parts.filter((p) => (PARTS[p.type].group === 'sensor') === left);
   const nodesRight = craft.nodes.reduce((m, n) => Math.max(m, n.bx + 296), 326);
-  const bx = same[0]?.bx ?? (g === 'sensor' ? 30 : Math.max(560, nodesRight));
+  const bx = same[0]?.bx ?? (left ? 30 : Math.max(560, nodesRight));
   const by = same.reduce((m: number, p: Block) => Math.max(m, p.by + blockHeight(p.type) + 26), 30);
   return { bx, by };
 }
+
+export const fmtRecord = (trackId: string, v: number) => (getTrack(trackId).arena ? `${v} poin` : fmtTime(v));
 
 export const fmtTime = (s: number) => {
   const m = Math.floor(s / 60);

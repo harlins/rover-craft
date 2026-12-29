@@ -4,8 +4,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { CELL, CHASSIS_SIZES } from '../sim/catalog';
 import { footprint, mount } from '../sim/craft';
 import { SLIDE_AT, type Run } from '../sim/run';
+import type { Battle } from '../sim/battle';
 import type { Track } from '../sim/track';
 import type { Craft } from '../sim/types';
+import { CombatFx } from './combat3d';
 import { CraftView, DECK_Y } from './craft3d';
 import { buildPart, plastic } from './parts3d';
 import { buildTrack, THEMES } from './track3d';
@@ -32,6 +34,7 @@ export class Stage {
   private halo: THREE.Mesh;
   private trackGroup: THREE.Group | null = null;
   private runs: { run: Run; view: CraftView }[] = [];
+  private fx: CombatFx | null = null;
   private focus = 0;
   private alpha = 1;
   private marks!: THREE.InstancedMesh;
@@ -255,12 +258,16 @@ export class Stage {
     this.clearEffects();
   }
 
-  setRuns(runs: Run[], focus = 0, beams = true) {
+  /** With a battle the crafts are solid; otherwise everyone but the focused one is a ghost. */
+  setRuns(runs: Run[], focus = 0, battle: Battle | null = null) {
     for (const r of this.runs) r.view.dispose();
+    this.fx?.dispose();
+    this.fx = battle && new CombatFx(battle);
+    if (this.fx) this.scene.add(this.fx.root);
     this.runs = runs.map((run, i) => {
       const view = new CraftView(run.craft);
-      view.beams.visible = beams && i === focus;
-      if (i !== focus) view.setGhost(true);
+      view.beams.visible = i === focus;
+      if (i !== focus && !battle) view.setGhost(true);
       this.scene.add(view.root);
       return { run, view };
     });
@@ -284,7 +291,7 @@ export class Stage {
     this.focus = i;
     this.runs.forEach((r, k) => {
       r.view.beams.visible = k === i;
-      r.view.setGhost(k !== i);
+      if (!this.fx) r.view.setGhost(k !== i);
     });
   }
 
@@ -331,6 +338,13 @@ export class Stage {
       this.controls.update();
     } else {
       for (const r of this.runs) r.view.update(r.run, this.alpha, dt, t);
+      if (this.fx) {
+        for (const f of this.fx.battle.fighters) {
+          const v = this.runs.find((r) => r.run === f.run);
+          if (v) v.view.root.visible = f.diedAt === null;
+        }
+        this.fx.update(dt, (run) => this.runs.find((r) => r.run === run)!.view.root.position);
+      }
       this.updatePuffs(dt);
       this.follow(dt);
     }

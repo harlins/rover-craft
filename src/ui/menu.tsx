@@ -1,10 +1,14 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { install, manualSteps, useInstalled } from '../game/install';
 import { currentCraft } from '../game/store';
 import type { Stage } from '../render/stage';
 import type { Screen } from './app';
+import { Dialog } from './bits';
 
 export function Menu({ stage, go }: { stage: Stage; go: (s: Screen) => void }) {
   const craft = currentCraft();
+  const installed = useInstalled();
+  const [help, setHelp] = useState(false);
   useEffect(() => {
     stage.showGarage();
     const wide = innerWidth > 800;
@@ -19,8 +23,15 @@ export function Menu({ stage, go }: { stage: Stage; go: (s: Screen) => void }) {
       <nav>
         <button class="brick big yellow" onClick={() => go({ id: 'build', step: 1 })}>Build Craft</button>
         <button class="brick big red" onClick={() => go({ id: 'mission' })}>Mission</button>
+        {!installed && <button class="brick white" onClick={async () => { if (!(await install())) setHelp(true); }}>Install game</button>}
       </nav>
       <p class="now">Rover aktif: <b>{craft.name}</b></p>
+      {help && (
+        <Dialog title="Install Rover Craft" onClose={() => setHelp(false)}>
+          <p>{manualSteps()}</p>
+          <p class="note">Setelah terpasang, game terbuka layar penuh dan bisa dimainkan tanpa internet.</p>
+        </Dialog>
+      )}
     </main>
   );
 }

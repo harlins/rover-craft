@@ -1,3 +1,5 @@
+import { Battle, type Fighter } from '../sim/battle';
+import { DUMMIES } from '../sim/bots';
 import { DT, Run } from '../sim/run';
 import { getTrack, type Track } from '../sim/track';
 import type { Craft } from '../sim/types';
@@ -13,6 +15,7 @@ const COUNTDOWN = 3;
 export class Race {
   track: Track;
   entries: Entry[];
+  battle: Battle | null = null;
   phase: 'countdown' | 'run' | 'between' | 'done' = 'countdown';
   wait = COUNTDOWN;
   /** Entry on track (turns) or being watched (together). */
@@ -24,8 +27,7 @@ export class Race {
 
   constructor(private stage: Stage, public setup: RaceSetup, player: Craft) {
     this.track = getTrack(setup.trackId);
-    const crafts = [player, ...(setup.practice ? [] : setup.bots)];
-    this.entries = crafts.map((craft, i) => ({ craft, player: i === 0, run: this.newRun(craft) }));
+    this.entries = this.track.arena ? this.newBattle(player) : [player, ...(setup.practice ? [] : setup.bots)].map((craft, i) => ({ craft, player: i === 0, run: this.newRun(craft) }));
     if (setup.practice) this.wait = 0.4;
     stage.showTrack(this.track);
     this.mount();
@@ -36,10 +38,20 @@ export class Race {
     return new Run(craft, this.track, this.seed, this.setup.practice);
   }
 
-  get together() { return this.setup.show === 'together' && !this.setup.practice; }
+  /** Practice without opponents gets unarmed targets instead. */
+  private newBattle(player: Craft): Entry[] {
+    const { bots, practice } = this.setup;
+    this.battle = new Battle([player, ...(practice && !bots.length ? DUMMIES : bots)], this.track, this.seed, practice);
+    return this.battle.fighters.map((f, i) => ({ craft: f.run.craft, player: i === 0, run: f.run }));
+  }
+
+  fighter(e: Entry): Fighter { return this.battle!.fighters.find((f) => f.run === e.run)!; }
+
+  get together() { return !!this.battle || (this.setup.show === 'together' && !this.setup.practice); }
   get active(): Entry { return this.entries[this.cur]; }
   /** Best known order: finishers by time, then the rest by distance. */
   get ranking(): Entry[] {
+    if (this.battle) return this.battle.ranking.map((f) => this.entries.find((e) => e.run === f.run)!);
     return [...this.entries].sort((a, b) => {
       const [x, y] = [a.run.finishTime, b.run.finishTime];
       if (x !== null && y !== null) return x - y;
@@ -50,7 +62,7 @@ export class Race {
   }
 
   private mount() {
-    if (this.together) this.stage.setRuns(this.entries.map((e) => e.run), this.cur);
+    if (this.together) this.stage.setRuns(this.entries.map((e) => e.run), this.cur, this.battle);
     else this.stage.setRuns([this.active.run]);
     this.stage.setAlpha(1);
   }
@@ -75,6 +87,11 @@ export class Race {
     // Bounded so a slow machine drops into slow motion instead of freezing.
     for (let n = 0; this.acc >= DT && n < 40; n++) {
       this.acc -= DT;
+      if (this.battle) {
+        this.battle.step();
+        for (const f of this.battle.fighters) if (f.diedAt === null) this.stage.skid(f.run);
+        continue;
+      }
       for (const e of live) {
         if (e.run.done) continue;
         e.run.step();
@@ -88,7 +105,7 @@ export class Race {
 
   private settle(live: Entry[]) {
     // Practice only ends a run when a stop mission hits its barrier or succeeds; the player restarts it.
-    if (!live.every((e) => e.run.done)) return;
+    if (this.battle ? !this.battle.done : !live.every((e) => e.run.done)) return;
     this.stage.setAlpha(1);
     if (this.setup.practice) return;
     const last = this.together || this.cur === this.entries.length - 1;
@@ -113,7 +130,8 @@ export class Race {
     if (this.setup.practice || this.phase === 'done') return;
     if (this.phase === 'between') return this.next();
     const live = this.together ? this.entries : [this.active];
-    live.forEach((e) => e.run.finish());
+    if (this.battle) this.battle.finish();
+    else live.forEach((e) => e.run.finish());
     this.phase = 'run';
     this.settle(live);
     this.next();
@@ -123,8 +141,11 @@ export class Race {
   restart() {
     if (!this.setup.practice) return;
     this.seed++;
-    const e = this.active;
-    e.run = this.newRun(e.craft);
+    const e = this.entries[0];
+    if (this.battle) {
+      this.entries = this.newBattle(e.craft);
+      this.cur = 0;
+    } else e.run = this.newRun(e.craft);
     this.phase = 'countdown';
     this.wait = 0.4;
     this.acc = 0;
@@ -134,7 +155,7 @@ export class Race {
 
   /** Practice: hot-swap an edited craft into the running simulation. */
   updateCraft(craft: Craft) {
-    const e = this.active;
+    const e = this.entries[0];
     if (e.craft === craft) return;
     e.craft = craft;
     e.run.setCraft(craft);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CELL, CHASSIS_SIZES, PROX_MAX, SOUND_SPEED } from '../sim/catalog';
+import { CELL, CHASSIS_SIZES, PROX_MAX, radarRange, SOUND_SPEED } from '../sim/catalog';
 import { mount } from '../sim/craft';
 import type { Run } from '../sim/run';
 import type { Craft, Part } from '../sim/types';
@@ -38,6 +38,7 @@ export class CraftView {
       this.parts.set(p.id, v);
       if (p.type === 'prox') this.proxBeam(p, m);
       if (p.type === 'sonar') this.sonarBeam(p, m);
+      if (p.type === 'radar') this.radarBeam(p, m);
     }
   }
 
@@ -193,13 +194,31 @@ export class CraftView {
     });
   }
 
+  private radarBeam(p: Part, m: { fwd: number; right: number }) {
+    const cone = ((p.cfg.cone ?? 60) * Math.PI) / 180;
+    const mat = new THREE.MeshBasicMaterial({ color: '#17a34a', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+    const g = new THREE.Group();
+    g.position.set(m.fwd, 0.3, m.right);
+    const o = new THREE.Mesh(new THREE.RingGeometry(0, 1, 24, 1, -cone / 2, cone), mat);
+    o.rotation.x = -Math.PI / 2;
+    o.scale.setScalar(radarRange(p.cfg.cone ?? 60));
+    g.add(o);
+    this.beams.add(g);
+    this.beamUpdate.push((run) => {
+      g.rotation.y = run ? -run.act[p.id].angle : (-(p.inp.aim ?? 0) * Math.PI) / 180;
+      const seen = (run?.logic.out[p.id]?.seen ?? 0) > 0;
+      mat.color.set(seen ? '#e11d2e' : '#17a34a');
+      mat.opacity = seen ? 0.24 : 0.14;
+    });
+  }
+
   /** `alpha` blends between the last two physics steps. Pass run = null for the garage. */
   update(run: Run | null, alpha: number, dt: number, t: number) {
     for (const f of this.beamUpdate) f(run);
     let steer = 0;
     const tr = { l: 0, r: 0 };
     for (const p of this.craft.parts) {
-      const a = run?.act[p.id] ?? { power: 0, angle: 0 };
+      const a = run?.act[p.id] ?? { power: 0, angle: ((p.inp.aim ?? 0) * Math.PI) / 180 };
       this.parts.get(p.id)?.animate?.(a, dt, t);
       if (p.type.startsWith('steer')) steer = a.angle;
       if (p.type.startsWith('tread-l')) tr.l = a.power;

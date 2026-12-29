@@ -1,8 +1,8 @@
 export interface V2 { x: number; y: number }
 export interface Seg { ax: number; ay: number; bx: number; by: number; limit?: boolean }
 
-/** race: laps on a loop. stop: cross the line, then halt before touching the end barrier. */
-export type MissionType = 'race' | 'stop';
+/** race: laps on a loop. stop: cross the line, then halt before touching the end barrier. combat: last one standing. */
+export type MissionType = 'race' | 'stop' | 'combat';
 
 export interface TrackDef {
   id: string;
@@ -13,15 +13,22 @@ export interface TrackDef {
   width: number;
   laps: number;
   theme: 'meadow' | 'desert' | 'dusk' | 'beach' | 'snow';
+  /** Centre line; for combat the outline of the arena, clockwise seen from above. */
   points: [number, number][];
   /** stop missions: metres between the finish line and the end barrier. */
   zone?: number;
   /** Brick piles: position along the lap (0..1), lateral offset (m, + = right), size (m). */
   obstacles: { at: number; side: number; size: number }[];
+  /** combat only: brick piles at fixed places [x, y, size, degrees]. */
+  crates?: [number, number, number, number?][];
+  /** combat only: starting places [x, y]; crafts face the middle. */
+  spawns?: [number, number][];
 }
 
 export interface Track extends TrackDef {
   closed: boolean;
+  arena: boolean;
+  starts: { x: number; y: number; h: number }[];
   /** Sample index where crafts start, and where the finish line is painted. */
   startIdx: number;
   finishIdx: number;
@@ -92,6 +99,69 @@ export const TRACKS: TrackDef[] = [
   },
 ];
 
+export const ARENAS: TrackDef[] = [
+  {
+    id: 'alun', mission: 'combat', name: 'Alun-Alun', level: 'Mudah', theme: 'meadow', width: 0, laps: 1,
+    desc: 'Terbuka dengan empat tumpukan bata. Radar jarang terhalang.',
+    points: [[-28, -20], [28, -20], [28, 20], [-28, 20]], obstacles: [],
+    crates: [[-11, -7, 3], [11, 7, 3], [-11, 8, 3], [11, -8, 3]],
+    spawns: [[-23, -15], [23, 15], [-23, 15], [23, -15]],
+  },
+  {
+    id: 'benteng', mission: 'combat', name: 'Benteng Gurun', level: 'Sedang', theme: 'desert', width: 0, laps: 1,
+    desc: 'Benteng di tengah menutup pandangan. Musuh sering muncul dari balik sudut.',
+    points: [[-20, -26], [20, -26], [32, -13], [32, 13], [20, 26], [-20, 26], [-32, 13], [-32, -13]], obstacles: [],
+    crates: [[-3, -3, 4], [3, 3, 4], [-3, 3, 4], [3, -3, 4], [-17, 0, 3, 45], [17, 0, 3, 45], [0, -16, 3, 45], [0, 16, 3, 45]],
+    spawns: [[-25, 0], [25, 0], [0, -22], [0, 22]],
+  },
+  {
+    id: 'gang', mission: 'combat', name: 'Gang Bata', level: 'Sulit', theme: 'dusk', width: 0, laps: 1,
+    desc: 'Sempit dan penuh bata. Senjata jarak dekat berbahaya di sini.',
+    points: [[-24, -18], [24, -18], [24, 18], [-24, 18]], obstacles: [],
+    crates: [[-13, -6, 4], [0, -9, 4], [13, -6, 4], [-13, 6, 4], [0, 9, 4], [13, 6, 4], [0, 0, 3, 45]],
+    spawns: [[-20, -14], [20, 14], [20, -14], [-20, 14]],
+  },
+];
+
+export const MAPS: TrackDef[] = [...TRACKS, ...ARENAS];
+
+/** Split a closed outline into pieces of about 2 m, which is what the collision check expects. */
+function outline(pts: [number, number][]): V2[] {
+  return pts.flatMap(([ax, ay], i) => {
+    const [bx, by] = pts[(i + 1) % pts.length];
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2));
+    return Array.from({ length: n }, (_, k) => ({ x: ax + ((bx - ax) * k) / n, y: ay + ((by - ay) * k) / n }));
+  });
+}
+
+function buildArena(def: TrackDef): Track {
+  const center = outline(def.points);
+  const boxes = def.crates!.map(([x, y, size, deg = 0]) => ({ x, y, size, heading: (deg * Math.PI) / 180 }));
+  const loops = [center, ...boxes.map((b) => {
+    const [c, s, r] = [Math.cos(b.heading), Math.sin(b.heading), b.size / 2];
+    return outline([[r, r], [-r, r], [-r, -r], [r, -r]].map(([u, v]) => [b.x + u * c - v * s, b.y + u * s + v * c]));
+  })];
+  const segs = loops.flatMap((l) => l.map((a, i) => {
+    const b = l[(i + 1) % l.length];
+    return { ax: a.x, ay: a.y, bx: b.x, by: b.y };
+  }));
+  return {
+    ...def, closed: true, arena: true, center, boxes, segs, spacing: 2, length: center.length * 2, startIdx: 0, finishIdx: 0,
+    finishSeg: { ax: 0, ay: 0, bx: 0, by: 0 }, walls: { left: center, right: [] },
+    starts: def.spawns!.map(([x, y]) => ({ x, y, h: Math.atan2(-y, -x) })),
+  };
+}
+
+/** Point in polygon, for arenas. */
+export function insideArena(t: Track, x: number, y: number): boolean {
+  let hit = false;
+  t.points.forEach(([ax, ay], i) => {
+    const [bx, by] = t.points[(i + 1) % t.points.length];
+    if (ay > y !== by > y && x < ax + ((bx - ax) * (y - ay)) / (by - ay)) hit = !hit;
+  });
+  return hit;
+}
+
 function catmull(p0: number, p1: number, p2: number, p3: number, t: number) {
   return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
 }
@@ -141,8 +211,13 @@ const cache = new Map<string, Track>();
 export function getTrack(id: string): Track {
   const hit = cache.get(id);
   if (hit) return hit;
-  const def = TRACKS.find((t) => t.id === id);
+  const def = MAPS.find((t) => t.id === id);
   if (!def) throw new Error(`Track tidak dikenal: ${id}`);
+  if (def.mission === 'combat') {
+    const arena = buildArena(def);
+    cache.set(id, arena);
+    return arena;
+  }
   const closed = def.mission === 'race';
   const { pts: center, length } = samplePath(def.points, 2, closed);
   const spacing = length / (closed ? center.length : center.length - 1);
@@ -189,7 +264,7 @@ export function getTrack(id: string): Track {
   const fp = center[finishIdx];
   const ft = tangentAt(center, finishIdx);
   const finishSeg = { ax: fp.x + ft.y * half, ay: fp.y - ft.x * half, bx: fp.x - ft.y * half, by: fp.y + ft.x * half };
-  const track: Track = { ...def, closed, startIdx, finishIdx, finishSeg, center, spacing, length, walls, boxes, segs };
+  const track: Track = { ...def, closed, arena: false, starts: [], startIdx, finishIdx, finishSeg, center, spacing, length, walls, boxes, segs };
   cache.set(id, track);
   return track;
 }
@@ -208,6 +283,14 @@ export function raycast(segs: Seg[], ox: number, oy: number, dx: number, dy: num
     if (t >= 0 && t < best && u >= 0 && u <= 1) best = t;
   }
   return best <= range ? best : Infinity;
+}
+
+export function rayCircle(ox: number, oy: number, dx: number, dy: number, cx: number, cy: number, r: number): number {
+  const b = (cx - ox) * dx + (cy - oy) * dy;
+  const d2 = (cx - ox) ** 2 + (cy - oy) ** 2 - b * b;
+  if (d2 > r * r) return Infinity;
+  const t = b - Math.sqrt(r * r - d2);
+  return t >= 0 ? t : b >= 0 ? 0 : Infinity;
 }
 
 /** Project onto the centre line near sample `hint`. Returns fractional sample index and lateral offset (+ = right). */

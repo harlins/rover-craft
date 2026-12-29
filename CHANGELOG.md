@@ -11,4 +11,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Box waktu, hitung, dan logika, termasuk variabel yang bisa dibaca dari kolom angka mana pun.
 - Mission Race (5 map) dan Rem di Garis (3 map) melawan 1 sampai 3 bot, plus Practice dengan board yang bisa diubah saat jalan.
 - Fisika ngesot dengan bekas ban dan asap.
+- Mission Tempur: 3 arena, 4 bot petarung, radar yang bisa diputar, damage sensor, serta laser, flamethrower, dan missile yang berbagi energi. Skor masuk Top 10 arena.
+- Proximity sensor mengenali rover lain.
+- PWA: tombol Install game di menu, dan game bisa dimainkan offline.
 - Top 10 per map dan rover tersimpan di browser.

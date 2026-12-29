@@ -37,7 +37,7 @@ export interface BlockDef {
 }
 
 export interface PartDef extends BlockDef {
-  group: 'drive' | 'sensor';
+  group: 'drive' | 'sensor' | 'weapon';
   w: number;
   h: number;
   mass: number;
@@ -49,7 +49,26 @@ export interface PartDef extends BlockDef {
   /** Drive strength; the meaning depends on the part (see physics.ts). */
   power?: number;
   speed?: number;
+  weapon?: WeaponSpec;
 }
+
+export interface WeaponSpec {
+  kind: 'laser' | 'flame' | 'missile';
+  /** Per shot; per second for flame. */
+  damage: number;
+  /** Energy per shot; per second for flame. */
+  energy: number;
+  /** Seconds between shots. */
+  cooldown: number;
+  range: number;
+  /** How far the barrel turns to either side of the nose, degrees. */
+  arc: number;
+  /** Barrel turn rate, degrees per second. */
+  slew: number;
+}
+
+/** Another craft as seen from one mounted part. deg is measured from the nose, + = right. */
+export interface Contact { deg: number; dist: number }
 
 export interface LogicDef extends BlockDef {
   group: 'waktu' | 'math' | 'logika';
@@ -111,6 +130,17 @@ export interface SensorEnv {
   bearingDeg: number;
   /** Seconds since the last wall contact. */
   sinceBump: number;
+  /** Opponents in line of sight of this block. Always empty outside combat. */
+  rivals(blockId: string): Contact[];
+  /** Distance to the nearest opponent along a ray, ignoring walls. */
+  rayRival(blockId: string, angleDeg: number, range: number): number;
+  /** True when this weapon could fire right now. */
+  ready(blockId: string): boolean;
+  /** Seconds since the last damage taken. */
+  sinceHit: number;
+  /** 0..100 */
+  hpPct: number;
+  energyPct: number;
 }
 
 export interface TickCtx {
@@ -120,6 +150,7 @@ export interface TickCtx {
   /** True on the tick an input goes from off to on. */
   rising(port: string): boolean;
   o(port: string, value: number): void;
+  /** True when a wire or a variable feeds this input. */
   wired(port: string): boolean;
   /** Named variables shared by every variable box on the board. */
   vars: Record<number, number>;
