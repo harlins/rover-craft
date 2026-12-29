@@ -1,0 +1,57 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import type { TrackDef } from '../sim/track';
+import { getTrack } from '../sim/track';
+import { THEMES } from '../render/track3d';
+
+export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+  return (
+    <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
+      <header>
+        <h2>{title}</h2>
+        <button class="plain" onClick={() => ref.current?.close()}>Tutup</button>
+      </header>
+      {children}
+    </dialog>
+  );
+}
+
+/** Part footprint drawn as studs, like the parts callout in a building manual. */
+export function Studs({ w, h }: { w: number; h: number }) {
+  return (
+    <svg class="studs" viewBox={`0 0 ${w * 10} ${h * 10}`} width={w * 10} height={h * 10} aria-label={`${w}x${h} stud`}>
+      <rect width={w * 10} height={h * 10} rx="1.5" />
+      {Array.from({ length: w * h }, (_, i) => <circle key={i} cx={(i % w) * 10 + 5} cy={Math.floor(i / w) * 10 + 5} r="3" />)}
+    </svg>
+  );
+}
+
+const path = (pts: { x: number; y: number }[], close: boolean) =>
+  pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('') + (close ? 'Z' : '');
+
+export function trackBox(def: TrackDef) {
+  const t = getTrack(def.id);
+  const xs = t.center.map((p) => p.x);
+  const ys = t.center.map((p) => p.y);
+  const pad = 12;
+  const x = Math.min(...xs) - pad;
+  const y = Math.min(...ys) - pad;
+  return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
+}
+
+export function TrackMap({ def, dots }: { def: TrackDef; dots?: { x: number; y: number; color: string; big?: boolean }[] }) {
+  const t = getTrack(def.id);
+  const b = trackBox(def);
+  const f = t.finishSeg;
+  return (
+    <svg class="trackmap" viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} role="img" aria-label={`Bentuk lintasan ${def.name}`}>
+      <path d={path(t.center, t.closed)} fill="none" stroke={THEMES[def.theme].road} stroke-width={def.width} stroke-linejoin="round" />
+      {!t.closed && <path d={path(t.center.slice(t.finishIdx), false)} fill="none" stroke="#d7263d" stroke-width={def.width} />}
+      <path d={`M${f.ax} ${f.ay}L${f.bx} ${f.by}`} stroke="#fff" stroke-width="3.5" />
+      {t.boxes.map((o, i) => <circle key={i} cx={o.x} cy={o.y} r="2.2" fill="#f2b705" />)}
+      {dots?.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.big ? 6 : 4.5} fill={d.color} stroke="#fff" stroke-width="1.6" />)}
+    </svg>
+  );
+}
