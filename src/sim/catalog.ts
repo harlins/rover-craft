@@ -2,10 +2,11 @@ import type { ChassisSize, ChassisType, FieldDef, LogicDef, PartDef, PortDef } f
 
 export const CELL = 0.5; // metres per stud
 
-export const CHASSIS_SIZES: Record<ChassisSize, { name: string; w: number; h: number; mass: number; drag: number }> = {
-  S: { name: 'Kecil', w: 3, h: 5, mass: 260, drag: 0.88 },
-  M: { name: 'Sedang', w: 4, h: 7, mass: 460, drag: 1 },
-  L: { name: 'Besar', w: 6, h: 9, mass: 820, drag: 1.22 },
+/** `load` is the heaviest total of parts (kg) the chassis can carry. */
+export const CHASSIS_SIZES: Record<ChassisSize, { name: string; w: number; h: number; mass: number; drag: number; load: number }> = {
+  S: { name: 'Kecil', w: 3, h: 5, mass: 260, drag: 0.88, load: 250 },
+  M: { name: 'Sedang', w: 4, h: 7, mass: 460, drag: 1, load: 480 },
+  L: { name: 'Besar', w: 6, h: 9, mass: 820, drag: 1.22, load: 1000 },
 };
 
 export const CHASSIS_TYPES: Record<

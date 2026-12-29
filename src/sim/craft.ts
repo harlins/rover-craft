@@ -26,6 +26,7 @@ export function placeError(craft: Craft, type: string, x: number, y: number, rot
     const q = footprint(p.type, p.rot);
     if (x < p.x + q.w && x + f.w > p.x && y < p.y + q.h && y + f.h > p.y) return 'Stud sudah terpakai';
   }
+  if (!ignoreId && loadOf(craft) + def.mass > g.load) return `Terlalu berat, batasnya ${g.load} kg`;
   return null;
 }
 
@@ -60,9 +61,11 @@ export function missing(craft: Craft): string[] {
 
 export interface Stats { mass: number; topSpeed: number; accel: number; grip: number }
 
+export const loadOf = (craft: Craft) => craft.parts.reduce((m, p) => m + PARTS[p.type].mass, 0);
+
 export function massOf(craft: Craft): number {
   const base = CHASSIS_SIZES[craft.chassis.size].mass * CHASSIS_TYPES[craft.chassis.type].massMul;
-  return base + craft.parts.reduce((m, p) => m + PARTS[p.type].mass, 0);
+  return base + loadOf(craft);
 }
 
 export const dragOf = (craft: Craft) => CHASSIS_TYPES[craft.chassis.type].drag * CHASSIS_SIZES[craft.chassis.size].drag;

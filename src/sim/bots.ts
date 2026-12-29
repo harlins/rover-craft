@@ -6,7 +6,7 @@ export interface BotDef { craft: Craft; level: string; how: string }
 type PartSpec = [id: string, type: string, x: number, y: number, cfg?: Record<string, number>, inp?: Record<string, number>];
 type NodeSpec = [id: string, type: string, col: number, row: number, cfg?: Record<string, number>, inp?: Record<string, number>];
 
-const COL = 250;
+const COL = 296;
 
 /** Bots use exactly the same parts and wiring as the player, so they double as templates. */
 function make(
@@ -31,7 +31,7 @@ function make(
   return { id, name, color, chassis: { type, size }, parts: P, nodes: N, wires: W };
 }
 
-export const HEAD_H = 34;
+export const HEAD_H = 38;
 export const ROW_H = 28;
 export const blockHeight = (type: string) => {
   const d = blockDef(type);
@@ -134,7 +134,7 @@ export const BOTS: BotDef[] = [
 
 /** First craft a new player gets: the smallest wiring that drives itself. */
 export const starterCraft = (id: string): Craft => ({
-  ...make(id, 'Craft Pertama', '#d7263d', 'wheels', 'S', [
+  ...make(id, 'Rover Pertama', '#d7263d', 'wheels', 'S', [
     ['pl', 'prox', 0, 0, { angle: -45 }, { max: 6.5 }],
     ['pr', 'prox', 2, 0, { angle: 45 }, { max: 6.5 }],
     ['st', 'steer-s', 1, 1],
