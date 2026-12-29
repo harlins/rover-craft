@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Race, type RaceSetup } from '../game/race';
-import { addRecord, currentCraft, fmtTime, getState, useStore } from '../game/store';
+import { Race, type Entry, type RaceSetup } from '../game/race';
+import { BATTLE_LIMIT } from '../sim/battle';
+import { PARTS } from '../sim/catalog';
+import { addRecord, currentCraft, fmtRecord, fmtTime, getState, useStore } from '../game/store';
 import type { CamMode, Stage } from '../render/stage';
 import { missing } from '../sim/craft';
 import type { Screen } from './app';
@@ -10,6 +12,12 @@ import { Leaderboard } from './mission';
 
 const CAMS: [CamMode, string][] = [['chase', 'Kejar'], ['cockpit', 'Kokpit'], ['top', 'Atas'], ['orbit', 'Bebas']];
 
+/** What goes on the board: seconds on a track, points in a finished battle, or null for no result. */
+function resultOf(race: Race, e: Entry): number | null {
+  if (!race.battle) return e.run.finishTime;
+  return race.battle.done && race.fighter(e).damage > 0 ? race.battle.score(race.fighter(e)) : null;
+}
+
 export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: RaceSetup; go: (s: Screen) => void; start: (s: RaceSetup) => void }) {
   useStore();
   const [race, setRace] = useState<Race | null>(null);
@@ -18,7 +26,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
   const [open, setOpen] = useState(setup.practice);
   const filed = useRef(new Set<string>());
   /** Best time before this race, to tell a new record from a repeated one. */
-  const oldBest = useRef(getState().records[setup.trackId]?.[0]?.time ?? Infinity);
+  const oldBest = useRef(getState().records[setup.trackId]?.[0]?.time);
   const craft = currentCraft();
   const practice = setup.practice;
 
@@ -27,9 +35,10 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
     setRace(r);
     const h = setInterval(() => {
       for (const e of r.entries) {
-        if (practice || e.run.finishTime === null || filed.current.has(e.craft.id)) continue;
+        const result = resultOf(r, e);
+        if (practice || result === null || filed.current.has(e.craft.id)) continue;
         filed.current.add(e.craft.id);
-        addRecord(setup.trackId, e.craft, e.run.finishTime);
+        addRecord(setup.trackId, e.craft, result);
       }
       tick((n) => n + 1);
     }, 80);
@@ -55,7 +64,12 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
   const e = race.active;
   const run = e.run;
   const t = race.track;
-  const verdict = run.finishTime !== null ? (t.closed ? 'Finis!' : 'Berhenti tepat waktu!') : run.dnf;
+  const { battle } = race;
+  const lost = battle ? race.fighter(race.entries[0]).diedAt !== null : false;
+  const verdict = battle
+    ? battle.done ? `${race.ranking[0].craft.name} menang!` : lost ? `${race.entries[0].craft.name} hancur${practice ? ', sebentar lagi muncul lagi' : ''}` : null
+    : run.finishTime !== null ? (t.closed ? 'Finis!' : 'Berhenti tepat waktu!') : run.dnf;
+  const bad = battle ? lost : !!run.dnf;
   const others = race.together ? race.entries : [e];
 
   if (race.phase === 'done') {
@@ -63,20 +77,29 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
     const me = list.findIndex((x) => x.player);
     const mine = list[me];
     const board = getState().records[t.id] ?? [];
-    const time = mine.run.finishTime;
+    const time = resultOf(race, mine);
     const rank = time === null ? 0 : board.findIndex((r) => r.craftId === mine.craft.id && Math.abs(r.time - time) < 0.005) + 1;
+    const beaten = oldBest.current === undefined || (battle ? time! > oldBest.current : time! < oldBest.current - 0.005);
+    const detail = (x: Entry) => {
+      if (!battle) return x.run.dnf ?? (x.run.lapTimes.length > 1 ? `Lap terbaik ${fmtTime(Math.min(...x.run.lapTimes))}` : `Top speed ${x.run.topSpeed.toFixed(1)} m/s`);
+      const f = race.fighter(x);
+      const fate = f.diedAt === null ? `sisa HP ${Math.ceil((x.run.hp / x.run.maxHp) * 100)}%` : `hancur di detik ${Math.ceil(f.diedAt)}`;
+      return `Damage ${Math.round(f.damage)}, ${f.kills} musuh dihancurkan, ${fate}`;
+    };
+    const armed = mine.craft.parts.some((p) => PARTS[p.type].weapon);
     return (
       <main class="results">
         <section>
-          <h1>{mine.run.finishTime === null ? `${mine.craft.name} gagal` : me === 0 ? `${mine.craft.name} menang` : `${mine.craft.name} posisi ${me + 1}`}</h1>
+          <h1>{!battle && time === null ? `${mine.craft.name} gagal` : me === 0 ? `${mine.craft.name} menang` : `${mine.craft.name} posisi ${me + 1}`}</h1>
+          {battle && !armed && <p>Rover ini belum punya senjata. Pasang satu di langkah Komponen.</p>}
           {mine.run.dnf && <p>{mine.run.dnf}. Coba lihat sensornya di practice.</p>}
-          {rank === 1 && time! < oldBest.current - 0.005 && <p>Rekor baru di {t.name}!</p>}
+          {rank === 1 && beaten && <p>Rekor baru di {t.name}!</p>}
           <ol class="podium">
             {list.map((x, i) => (
               <li key={x.craft.id} class={x.player ? 'me' : ''}>
                 <b>{i + 1}</b><i style={{ background: x.craft.color }} />
-                <span>{x.craft.name}<small>{x.run.dnf ?? (x.run.lapTimes.length > 1 ? `Lap terbaik ${fmtTime(Math.min(...x.run.lapTimes))}` : `Top speed ${x.run.topSpeed.toFixed(1)} m/s`)}</small></span>
-                <time>{x.run.finishTime === null ? `${Math.floor(x.run.fraction * 100)}%` : fmtTime(x.run.finishTime)}</time>
+                <span>{x.craft.name}<small>{detail(x)}</small></span>
+                <time>{battle ? fmtRecord(t.id, battle.score(race.fighter(x))) : x.run.finishTime === null ? `${Math.floor(x.run.fraction * 100)}%` : fmtTime(x.run.finishTime)}</time>
               </li>
             ))}
           </ol>
@@ -88,7 +111,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
         </section>
         <section>
           <h2>Top 10 {t.name}</h2>
-          <Leaderboard list={board} mark={rank} />
+          <Leaderboard track={t.id} list={board} mark={rank} />
         </section>
       </main>
     );
@@ -99,24 +122,26 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
       <header class="hud">
         <button class="plain" onClick={() => go(practice ? { id: 'build', step: 3 } : { id: 'mission' })}>{practice ? 'Kembali merakit' : 'Keluar'}</button>
         <div class="who"><i style={{ background: e.craft.color }} /><b>{e.craft.name}</b><small>{practice ? `Practice di ${t.name}` : race.together ? t.name : `Giliran ${race.cur + 1} dari ${race.entries.length}`}</small></div>
-        <time class="clock">{fmtTime(run.finishTime ?? run.t)}</time>
+        <time class="clock">{battle ? fmtTime(practice ? battle.t : Math.max(0, BATTLE_LIMIT - battle.t)) : fmtTime(run.finishTime ?? run.t)}</time>
         <div class="gauges">
-          {t.closed && <span><small>Lap</small><b>{practice ? run.lapTimes.length + 1 : `${run.lap}/${t.laps}`}</b></span>}
+          {battle && <span><small>HP</small><b>{Math.ceil(run.hp)}</b></span>}
+          {battle && <span><small>Energi</small><b>{Math.floor(run.energy)}</b></span>}
+          {t.closed && !battle && <span><small>Lap</small><b>{practice ? run.lapTimes.length + 1 : `${run.lap}/${t.laps}`}</b></span>}
           <span><small>m/s</small><b>{Math.abs(run.speed).toFixed(0)}</b></span>
           {run.lapTimes.length > 0 && <span><small>Lap terakhir</small><b>{fmtTime(run.lapTimes.at(-1)!)}</b></span>}
         </div>
       </header>
 
       <div class="corner">
-        <TrackMap def={t} dots={others.map((x) => ({ x: x.run.x, y: x.run.y, color: x.craft.color, big: x === e }))} />
+        <TrackMap def={t} dots={others.filter((x) => !battle || race.fighter(x).diedAt === null).map((x) => ({ x: x.run.x, y: x.run.y, color: x.craft.color, big: x === e }))} />
         {race.together && (
-          <ul class="watch">{race.ranking.map((x) => <li key={x.craft.id}><button aria-pressed={x === e} onClick={() => race.watch(race.entries.indexOf(x))}><i style={{ background: x.craft.color }} />{x.craft.name}<time>{x.run.finishTime !== null ? fmtTime(x.run.finishTime) : x.run.dnf ? 'gagal' : `${Math.floor(x.run.fraction * 100)}%`}</time></button></li>)}</ul>
+          <ul class="watch">{race.ranking.map((x) => <li key={x.craft.id}><button aria-pressed={x === e} onClick={() => race.watch(race.entries.indexOf(x))}><i style={{ background: x.craft.color }} />{x.craft.name}<time>{battle ? `${Math.ceil((x.run.hp / x.run.maxHp) * 100)}%` : x.run.finishTime !== null ? fmtTime(x.run.finishTime) : x.run.dnf ? 'gagal' : `${Math.floor(x.run.fraction * 100)}%`}</time></button></li>)}</ul>
         )}
       </div>
 
       {race.phase === 'countdown' && !practice && <p class="count">{Math.max(1, Math.ceil(race.wait))}</p>}
       {race.phase !== 'countdown' && run.sliding && !verdict && <p class="slide">Ngesot!</p>}
-      {verdict && <p class={`verdict ${run.dnf ? 'bad' : ''}`} role="status">{verdict}{run.finishTime !== null && ` ${fmtTime(run.finishTime)}`}{practice && <button class="brick yellow" onClick={() => race.restart()}>Ulang dari start</button>}</p>}
+      {verdict && <p class={`verdict ${bad ? 'bad' : ''}`} role="status">{verdict}{run.finishTime !== null && ` ${fmtTime(run.finishTime)}`}{practice && !battle && <button class="brick yellow" onClick={() => race.restart()}>Ulang dari start</button>}</p>}
 
       <div class={`controls ${practice && open ? 'up' : ''}`}>
         <button onClick={() => (race.paused = !race.paused)}>{race.paused ? 'Lanjut' : 'Jeda'}</button>
@@ -129,7 +154,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
           </>
         ) : <button onClick={() => race.skip()}>{race.together ? 'Langsung ke hasil' : 'Lewati giliran'}</button>}
       </div>
-      {practice && open && <Board run={run} dock />}
+      {practice && open && <Board run={race.entries[0].run} dock />}
     </div>
   );
 }

@@ -4,9 +4,12 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { CELL, CHASSIS_SIZES } from '../sim/catalog';
 import { footprint, mount } from '../sim/craft';
 import { SLIDE_AT, type Run } from '../sim/run';
+import type { Battle } from '../sim/battle';
 import type { Track } from '../sim/track';
 import type { Craft } from '../sim/types';
-import { CraftView, DECK_Y } from './craft3d';
+import { CombatFx } from './combat3d';
+import { CraftView } from './craft3d';
+import { DECK_Y } from './hull';
 import { buildPart, plastic } from './parts3d';
 import { buildTrack, THEMES } from './track3d';
 
@@ -32,6 +35,7 @@ export class Stage {
   private halo: THREE.Mesh;
   private trackGroup: THREE.Group | null = null;
   private runs: { run: Run; view: CraftView }[] = [];
+  private fx: CombatFx | null = null;
   private focus = 0;
   private alpha = 1;
   private marks!: THREE.InstancedMesh;
@@ -137,7 +141,7 @@ export class Stage {
     this.controls.enabled = true;
     this.controls.minDistance = 4;
     this.controls.maxDistance = 22;
-    this.controls.target.set(0, 0.5, 0);
+    this.controls.target.set(0, 0.6, 0);
     this.camera.position.set(-5.2, 5.4, 4.6);
     this.camera.fov = 40;
     this.camera.updateProjectionMatrix();
@@ -145,7 +149,7 @@ export class Stage {
 
   /** Straight-down view with the nose pointing up, or the usual three-quarter view. */
   topView(on: boolean) {
-    this.controls.target.set(0, 0.5, 0);
+    this.controls.target.set(0, 0.6, 0);
     if (on) this.camera.position.set(-0.02, 12.5, 0);
     else this.camera.position.set(-5.2, 5.4, 4.6);
     this.controls.update();
@@ -255,12 +259,16 @@ export class Stage {
     this.clearEffects();
   }
 
-  setRuns(runs: Run[], focus = 0, beams = true) {
+  /** With a battle the crafts are solid; otherwise everyone but the focused one is a ghost. */
+  setRuns(runs: Run[], focus = 0, battle: Battle | null = null) {
     for (const r of this.runs) r.view.dispose();
+    this.fx?.dispose();
+    this.fx = battle && new CombatFx(battle);
+    if (this.fx) this.scene.add(this.fx.root);
     this.runs = runs.map((run, i) => {
       const view = new CraftView(run.craft);
-      view.beams.visible = beams && i === focus;
-      if (i !== focus) view.setGhost(true);
+      view.beams.visible = i === focus;
+      if (i !== focus && !battle) view.setGhost(true);
       this.scene.add(view.root);
       return { run, view };
     });
@@ -284,7 +292,7 @@ export class Stage {
     this.focus = i;
     this.runs.forEach((r, k) => {
       r.view.beams.visible = k === i;
-      r.view.setGhost(k !== i);
+      if (!this.fx) r.view.setGhost(k !== i);
     });
   }
 
@@ -305,13 +313,13 @@ export class Stage {
     const v = Math.hypot(run.vx, run.vy);
     for (const side of [-1, 1]) {
       const f = (-g.h / 2) * CELL + 0.4;
-      const r = side * ((g.w / 2) * CELL + 0.15);
+      const r = side * ((g.w / 2) * CELL + 0.3);
       const x = run.x + f * c - r * s;
       const z = run.y + f * s + r * c;
       if (!hovering) {
         o.position.set(x, 0.03, z);
         o.rotation.set(0, -Math.atan2(run.vy, run.vx), 0);
-        o.scale.set(v / 60 + 0.12, 1, 0.24);
+        o.scale.set(v / 60 + 0.12, 1, 0.36);
         o.updateMatrix();
         this.marks.setMatrixAt(this.markAt++ % MARKS, o.matrix);
         this.marks.instanceMatrix.needsUpdate = true;
@@ -331,6 +339,13 @@ export class Stage {
       this.controls.update();
     } else {
       for (const r of this.runs) r.view.update(r.run, this.alpha, dt, t);
+      if (this.fx) {
+        for (const f of this.fx.battle.fighters) {
+          const v = this.runs.find((r) => r.run === f.run);
+          if (v) v.view.root.visible = f.diedAt === null;
+        }
+        this.fx.update(dt, (run) => this.runs.find((r) => r.run === run)!.view.root.position);
+      }
       this.updatePuffs(dt);
       this.follow(dt);
     }
@@ -377,7 +392,7 @@ export class Stage {
       this.controls.update();
     } else if (this.cam === 'cockpit') {
       const nose = (CHASSIS_SIZES[r.run.craft.chassis.size].h / 2) * CELL;
-      cam.set(p.x + Math.cos(h) * (nose - 0.1), 1.5, p.z + Math.sin(h) * (nose - 0.1));
+      cam.set(p.x + Math.cos(h) * (nose - 0.1), DECK_Y + 0.85, p.z + Math.sin(h) * (nose - 0.1));
       this.camera.lookAt(p.x + Math.cos(h) * 12, 0.7, p.z + Math.sin(h) * 12);
     } else if (this.cam === 'top') {
       const goal = new THREE.Vector3(p.x, 62, p.z + 0.01);

@@ -5,7 +5,7 @@ import type { Block, Craft, SensorEnv } from '../src/sim/types';
 const DT = 1 / 60;
 const env: SensorEnv = {
   ray: () => 5, rayFinish: () => Infinity, crossings: () => 0, pastFinish: () => false,
-  lineOffset: () => 0, speed: 7, sliding: false, headingDeg: 0, yawRateDeg: 0, bearingDeg: 0, sinceBump: Infinity,
+  lineOffset: () => 0, speed: 7, sliding: false, headingDeg: 0, yawRateDeg: 0, bearingDeg: 0, rivals: () => [], rayRival: () => Infinity, ready: () => false, sinceHit: Infinity, hpPct: 100, energyPct: 100, sinceBump: Infinity,
 };
 const n = (id: string, type: string, cfg = {}, inp = {}): Block => ({ id, type, cfg, inp, bx: 0, by: 0 });
 

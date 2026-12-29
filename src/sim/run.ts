@@ -1,8 +1,8 @@
-import { CELL, CHASSIS_SIZES, CHASSIS_TYPES, PARTS } from './catalog';
+import { CELL, CHASSIS_SIZES, CHASSIS_TYPES, ENERGY_MAX, HULL, PARTS } from './catalog';
 import { dragOf, massOf, mount } from './craft';
 import { LogicRuntime, mulberry32 } from './logic';
 import { project, raycast, tangentAt, type Track } from './track';
-import type { Craft, SensorEnv } from './types';
+import type { Contact, Craft, SensorEnv } from './types';
 
 export const DT = 1 / 60;
 const G = 9.8;
@@ -23,12 +23,20 @@ const approach = (v: number, target: number, step: number) => v + clamp(target -
 
 export interface Pose { x: number; y: number; h: number }
 
+/** What a battle tells its crafts about each other. Races have none of this. */
+export interface Rivals {
+  contacts(run: Run, blockId: string): Contact[];
+  ray(run: Run, x: number, y: number, dx: number, dy: number, range: number): number;
+  ready(run: Run, blockId: string): boolean;
+}
+
 /** Per-part actuator state, read by the renderer for animation. */
 export interface Actuator { power: number; angle: number }
 
 /**
- * One craft on one track. Crafts never touch each other, so a race is simply
+ * One craft on one track. Racing crafts never touch each other, so a race is simply
  * several independent runs, whether they are shown in turns or side by side.
+ * In an arena the runs are owned by a Battle, which adds weapons and contact.
  *
  * Plane coordinates are (x, y) with heading measured from +x toward +y.
  * The renderer maps y to three.js z, which makes positive heading = turn right.
@@ -52,23 +60,30 @@ export class Run {
   topSpeed = 0;
   logic: LogicRuntime;
   act: Record<string, Actuator> = {};
+  hp = 0;
+  maxHp = 0;
+  energy = ENERGY_MAX;
+  hitAt = -Infinity;
+  mass = 0;
+  inertia = 0;
 
   private idx: number;
   private h0: number;
   private bestAt = 0;
   private stillSince: number | null = null;
-  private mass = 0;
-  private inertia = 0;
   private len = 0;
   private wid = 0;
+  /** Half width of the whole body, and how far its nose and tail circles sit from the centre. */
+  radius = 0;
+  private reach = [0, 0];
   private mounts: Record<string, { fwd: number; right: number }> = {};
   private env: SensorEnv;
 
-  constructor(public craft: Craft, public track: Track, seed = 1, public endless = false) {
+  constructor(public craft: Craft, public track: Track, seed = 1, public endless = false, start?: Pose, private rivals?: Rivals) {
     const t0 = tangentAt(track.center, track.startIdx);
-    this.x = track.center[track.startIdx].x;
-    this.y = track.center[track.startIdx].y;
-    this.h = this.h0 = Math.atan2(t0.y, t0.x);
+    this.x = start?.x ?? track.center[track.startIdx].x;
+    this.y = start?.y ?? track.center[track.startIdx].y;
+    this.h = this.h0 = start?.h ?? Math.atan2(t0.y, t0.x);
     this.prev = { x: this.x, y: this.y, h: this.h };
     this.idx = this.progress = this.best = track.startIdx;
     this.logic = new LogicRuntime(craft, mulberry32(seed));
@@ -86,11 +101,13 @@ export class Run {
         return raycast([self.track.finishSeg], m.x, m.y, Math.cos(a), Math.sin(a), range);
       },
       crossings: (id) => {
+        if (self.track.arena) return 0;
         const d = self.mountProgress(id);
         return self.track.closed ? Math.floor(d / self.track.center.length + 1e-6) : Number(d >= self.track.finishIdx);
       },
-      pastFinish: (id) => !self.endlessLoop && self.mountProgress(id) >= self.target,
+      pastFinish: (id) => !self.track.arena && !self.endlessLoop && self.mountProgress(id) >= self.target,
       lineOffset: (id) => {
+        if (self.track.arena) return Infinity;
         const m = self.mountWorld(id);
         return -project(self.track, m.x, m.y, self.idx).side;
       },
@@ -101,12 +118,24 @@ export class Run {
         return ((((d + 180) % 360) + 360) % 360) - 180;
       },
       get bearingDeg() {
+        if (self.track.arena) return 0;
         const t = tangentAt(self.track.center, Math.floor(self.idx));
         const d = (Math.atan2(t.y, t.x) - self.h) / RAD;
         return ((((d + 180) % 360) + 360) % 360) - 180;
       },
       get yawRateDeg() { return self.w / RAD; },
       get sinceBump() { return self.t - self.bumpAt; },
+      rivals: (id) => self.rivals?.contacts(self, id) ?? [],
+      rayRival: (id, deg, range) => {
+        if (!self.rivals) return Infinity;
+        const m = self.mountWorld(id);
+        const a = self.h + deg * RAD;
+        return self.rivals.ray(self, m.x, m.y, Math.cos(a), Math.sin(a), range);
+      },
+      ready: (id) => self.rivals?.ready(self, id) ?? false,
+      get sinceHit() { return self.t - self.hitAt; },
+      get hpPct() { return (self.hp / self.maxHp) * 100; },
+      get energyPct() { return (self.energy / ENERGY_MAX) * 100; },
     };
   }
 
@@ -115,9 +144,14 @@ export class Run {
     this.craft = craft;
     this.logic.load(craft);
     const size = CHASSIS_SIZES[craft.chassis.size];
+    this.hp = this.maxHp ? (this.hp / this.maxHp) * size.hp : size.hp;
+    this.maxHp = size.hp;
     this.mass = massOf(craft);
     this.len = size.h * CELL;
     this.wid = size.w * CELL + 0.3;
+    const over = HULL[craft.chassis.type];
+    this.radius = (size.w * CELL) / 2 + over.side;
+    this.reach = [this.len / 2 + over.nose - this.radius, this.radius - this.len / 2 - over.tail];
     this.inertia = (this.mass * (this.len ** 2 + this.wid ** 2)) / 12;
     this.mounts = Object.fromEntries(craft.parts.map((p) => [p.id, mount(craft, p)]));
     for (const p of craft.parts) this.act[p.id] ??= { power: 0, angle: 0 };
@@ -127,6 +161,20 @@ export class Run {
   /** Sideways speed, m/s. */
   get slip() { return -this.vx * Math.sin(this.h) + this.vy * Math.cos(this.h); }
   get sliding() { return Math.abs(this.slip) > SLIDE_AT; }
+  /** Centres of the nose and tail circles. */
+  ends(): { x: number; y: number }[] {
+    return this.reach.map((e) => ({ x: this.x + Math.cos(this.h) * e, y: this.y + Math.sin(this.h) * e }));
+  }
+
+  /** Put the craft somewhere else at rest. */
+  place(p: Pose) {
+    this.x = p.x;
+    this.y = p.y;
+    this.h = p.h;
+    this.vx = this.vy = this.w = 0;
+    this.prev = { ...p };
+  }
+
   get done() { return this.finishTime !== null || this.dnf !== null; }
   get lap() { return Math.min(this.track.laps, this.lapTimes.length + 1); }
   /** 0..1 over the whole race. */
@@ -162,7 +210,8 @@ export class Run {
     this.h += this.w * DT;
     this.collide();
     this.t += DT;
-    if (!this.dnf) this.track_();
+    for (const p of this.craft.parts) if (p.type === 'radar') this.act[p.id].angle = (this.logic.state[p.id].dir ?? 0) * RAD;
+    if (!this.dnf && !this.track.arena) this.track_();
   }
 
   private readPower(id: string) {
@@ -274,9 +323,8 @@ export class Run {
 
   /** The body is two circles (nose and tail); each is pushed out of walls with an impulse. */
   private collide() {
-    const r = this.wid / 2;
-    const off = this.len / 2 - r;
-    for (const end of [off, -off]) {
+    const r = this.radius;
+    for (const end of this.reach) {
       for (const seg of this.track.segs) {
         if (Math.abs(seg.ax - this.x) > 6 || Math.abs(seg.ay - this.y) > 6) continue; // segments are ~2 m long
         const cx = this.x + Math.cos(this.h) * end;

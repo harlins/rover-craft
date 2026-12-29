@@ -2,11 +2,13 @@ import type { ChassisSize, ChassisType, FieldDef, LogicDef, PartDef, PortDef } f
 
 export const CELL = 0.5; // metres per stud
 
+const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
+
 /** `load` is the heaviest total of parts (kg) the chassis can carry. */
-export const CHASSIS_SIZES: Record<ChassisSize, { name: string; w: number; h: number; mass: number; drag: number; load: number }> = {
-  S: { name: 'Kecil', w: 3, h: 5, mass: 260, drag: 0.88, load: 250 },
-  M: { name: 'Sedang', w: 4, h: 7, mass: 460, drag: 1, load: 480 },
-  L: { name: 'Besar', w: 6, h: 9, mass: 820, drag: 1.22, load: 1000 },
+export const CHASSIS_SIZES: Record<ChassisSize, { name: string; w: number; h: number; mass: number; drag: number; load: number; hp: number }> = {
+  S: { name: 'Kecil', w: 3, h: 5, mass: 260, drag: 0.88, load: 250, hp: 200 },
+  M: { name: 'Sedang', w: 4, h: 7, mass: 460, drag: 1, load: 480, hp: 300 },
+  L: { name: 'Besar', w: 6, h: 9, mass: 820, drag: 1.22, load: 1000, hp: 420 },
 };
 
 export const CHASSIS_TYPES: Record<
@@ -47,6 +49,14 @@ export const CHASSIS_TYPES: Record<
   },
 };
 
+/** How far the body reaches past the stud deck, in metres. Drawn and collided with alike. */
+export const HULL: Record<ChassisType, { nose: number; tail: number; side: number }> = {
+  wheels: { nose: 0.65, tail: 0.35, side: 0.5 },
+  treads: { nose: 0.5, tail: 0.35, side: 0.52 },
+  hover: { nose: 0.75, tail: 0.4, side: 0.42 },
+  thruster: { nose: 0.85, tail: 0.35, side: 0.4 },
+};
+
 const ev = (id: string, label: string): PortDef => ({ id, label, kind: 'event', default: 0 });
 const num = (id: string, label: string, def = 0): PortDef => ({ id, label, kind: 'number', default: def });
 const field = (
@@ -67,6 +77,15 @@ const drive = (d: Omit<PartDef, 'group' | 'outputs' | 'fields'> & { fields?: Fie
   group: 'drive',
   outputs: [],
   fields: [],
+  ...d,
+});
+
+const weapon = (d: Omit<PartDef, 'group' | 'inputs' | 'outputs' | 'fields' | 'tick'>): PartDef => ({
+  group: 'weapon',
+  inputs: [ev('fire', 'Tembak'), num('aim', 'Arah °')],
+  outputs: [ev('ready', 'Siap')],
+  fields: [],
+  tick: (c) => c.o('ready', c.env.ready(c.id) ? 1 : 0),
   ...d,
 });
 
@@ -130,9 +149,9 @@ const PART_LIST: PartDef[] = [
 
   {
     id: 'prox', group: 'sensor', name: 'Proximity sensor', w: 1, h: 1, mass: 5,
-    desc: 'Laser lurus yang mengenali dua hal: dinding dan garis finis. Event menyala selama jaraknya di antara Min dan Max (paling jauh 20 m).',
+    desc: 'Laser lurus yang membedakan dinding, garis finis, dan rover lain. Event menyala selama jaraknya di antara Min dan Max (paling jauh 20 m).',
     inputs: [num('min', 'Min m', 0), num('max', 'Max m', 8)],
-    outputs: [ev('hit', 'Dinding'), ev('clear', 'Kosong'), num('dist', 'Jarak dinding'), ev('finish', 'Finis'), num('fdist', 'Jarak finis')],
+    outputs: [ev('hit', 'Dinding'), ev('clear', 'Kosong'), num('dist', 'Jarak dinding'), ev('finish', 'Finis'), num('fdist', 'Jarak finis'), ev('rover', 'Rover')],
     fields: [field('angle', 'Arah', 0, -180, 180, 5, '°')],
     tick: (c) => {
       // Min/max are inputs, so the detection window can be wired to change on the fly.
@@ -146,6 +165,9 @@ const PART_LIST: PartDef[] = [
       const f = c.env.rayFinish(c.id, c.f('angle'), max);
       c.o('finish', f >= min && f <= max ? 1 : 0);
       c.o('fdist', Math.min(f, max));
+      // Walls hide whatever is behind them.
+      const r = c.env.rayRival(c.id, c.f('angle'), Math.min(d, max));
+      c.o('rover', r >= min && r <= max ? 1 : 0);
     },
   },
   {
@@ -268,7 +290,66 @@ const PART_LIST: PartDef[] = [
       c.o('rate', c.env.yawRateDeg);
     },
   },
+  {
+    id: 'radar', group: 'sensor', name: 'Radar', w: 1, h: 1, mass: 20,
+    desc: 'Piringan yang bisa diputar untuk mencari rover musuh. Makin lebar pandangannya, makin pendek jangkauannya. Dinding menghalangi.',
+    inputs: [num('aim', 'Arah °', 0), num('spin', 'Putar °/s', 0)],
+    outputs: [ev('seen', 'Musuh'), ev('lost', 'Kosong'), num('angle', 'Sudut musuh °'), num('dist', 'Jarak musuh')],
+    fields: [field('cone', 'Lebar', 60, 20, 120, 10, '°')],
+    tick: (c) => {
+      const spin = Math.max(-360, Math.min(360, c.i('spin')));
+      if (spin !== 0) {
+        c.s.dir = wrap((c.s.dir ?? c.i('aim')) + spin * c.dt);
+        c.s.spun = true;
+      } else if (c.wired('aim') || !c.s.spun) c.s.dir = wrap(c.i('aim')); // otherwise stay where the sweep stopped
+      const range = radarRange(c.f('cone'));
+      let best = { deg: 0, dist: Infinity };
+      for (const r of c.env.rivals(c.id)) {
+        if (r.dist <= range && r.dist < best.dist && Math.abs(wrap(r.deg - c.s.dir)) <= c.f('cone') / 2) best = r;
+      }
+      const seen = best.dist < Infinity;
+      if (seen) c.s.deg = best.deg;
+      c.o('seen', seen ? 1 : 0);
+      c.o('lost', seen ? 0 : 1);
+      c.o('angle', c.s.deg ?? 0); // keeps the last bearing, so the craft knows which way to look
+      c.o('dist', seen ? best.dist : range);
+    },
+  },
+  {
+    id: 'status', group: 'sensor', name: 'Damage sensor', w: 1, h: 1, mass: 4,
+    desc: 'Menyala saat rover terkena tembakan. Juga membaca sisa HP dan energi.',
+    inputs: [],
+    outputs: [ev('hit', 'Kena tembak'), num('hp', 'HP %'), num('energy', 'Energi %')],
+    fields: [],
+    tick: (c) => {
+      c.o('hit', c.env.sinceHit < 0.1 ? 1 : 0);
+      c.o('hp', c.env.hpPct);
+      c.o('energy', c.env.energyPct);
+    },
+  },
+
+  weapon({
+    id: 'laser', name: 'Laser', w: 1, h: 1, mass: 40,
+    desc: 'Menara 360° yang langsung kena, sampai 30 m. Sambungkan Sudut musuh dari radar ke Arah.',
+    weapon: { kind: 'laser', damage: 9, energy: 9, cooldown: 0.7, range: 30, arc: 180, slew: 140 },
+  }),
+  weapon({
+    id: 'flame', name: 'Flamethrower', w: 1, h: 2, mass: 70,
+    desc: 'Damage terbesar, tapi hanya 7 m ke depan dan cepat menghabiskan energi.',
+    weapon: { kind: 'flame', damage: 32, energy: 30, cooldown: 0, range: 7, arc: 25, slew: 120 },
+  }),
+  weapon({
+    id: 'missile', name: 'Missile', w: 2, h: 2, mass: 150,
+    desc: 'Misil yang mengejar musuh di depannya lalu meledak. Bisa dihindari di balik bata.',
+    weapon: { kind: 'missile', damage: 36, energy: 45, cooldown: 2.5, range: 50, arc: 45, slew: 90 },
+  }),
 ];
+
+export const ENERGY_MAX = 100;
+export const ENERGY_REGEN = 14;
+
+/** Same transmitter power spread over a wider beam reaches less far. */
+export const radarRange = (cone: number) => 60 * Math.sqrt(20 / cone);
 
 export const PROX_MAX = 20;
 

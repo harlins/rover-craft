@@ -87,7 +87,7 @@ export class LogicRuntime {
       o: (port, value) => {
         self.out[id][port] = Number.isFinite(value) ? value : 0;
       },
-      wired: (port) => c.wires[port].length > 0,
+      wired: (port) => c.wires[port].length > 0 || c.block.bind?.[port] !== undefined,
       vars: self.vars,
       readVar: (k) => self.readVar(k),
       f: (key) => {

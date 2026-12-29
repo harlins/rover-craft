@@ -159,6 +159,7 @@ button[aria-pressed='true'] small { color: #c9dbe8; }
 .node.sel { outline: 3px solid var(--yellow); }
 .node header { height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 6px; cursor: grab; border-radius: 7px 7px 0 0; background: #ffd95e; }
 .node.drive header { background: #ff9d8f; }
+.node.weapon header { background: #b9c3cb; }
 .node.math header { background: #a9d6f0; } .node.waktu header { background: #d4bff5; } .node.logika header { background: #a5e0dc; }
 .node header img { width: 34px; height: 34px; }
 .node header .glyph { width: 28px; height: 28px; }

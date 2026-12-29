@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../sim/logic';
-import { tangentAt, type Track, type V2 } from '../sim/track';
+import { insideArena, tangentAt, type Track, type V2 } from '../sim/track';
 import { plastic } from './parts3d';
 
 export const THEMES: Record<Track['theme'], { sky: string; ground: string; wall: [string, string]; tree: string[]; trunk: string; road: string }> = {
@@ -72,25 +72,26 @@ function ribbon(track: Track, from: number, to: number, a: number, b: number, y:
   return m;
 }
 
-export function buildTrack(track: Track): THREE.Group {
+type Flat = (color: string) => THREE.MeshStandardMaterial;
+
+function paveArena(track: Track, g: THREE.Group, flat: Flat) {
+  const lay = (geo: THREE.BufferGeometry, color: string, y: number, x = 0, z = 0) => {
+    const m = new THREE.Mesh(geo.rotateX(Math.PI / 2), flat(color));
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    g.add(m);
+  };
+  const shape = new THREE.Shape(track.points.map(([x, y]) => new THREE.Vector2(x, y)));
+  lay(new THREE.ShapeGeometry(shape), THEMES[track.theme].road, 0);
+  lay(new THREE.RingGeometry(5.6, 6, 48), '#e9eef1', 0.012);
+  for (const s of track.starts) lay(new THREE.RingGeometry(1.9, 2.2, 32), '#f2c11d', 0.012, s.x, s.y);
+}
+
+function paveRoad(track: Track, g: THREE.Group, flat: Flat) {
   const th = THEMES[track.theme];
-  const g = new THREE.Group();
   const half = track.width / 2;
   const n = track.center.length;
   const last = track.closed ? n : n - 1;
-  const xs = track.center.map((p) => p.x);
-  const ys = track.center.map((p) => p.y);
-  const mid = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
-
-  const tex = studTexture(th.ground);
-  tex.repeat.set(500, 500);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(mid.x, -0.04, mid.y);
-  ground.receiveShadow = true;
-  g.add(ground);
-
-  const flat = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.92, side: THREE.DoubleSide });
   g.add(ribbon(track, 0, last, -half, half, 0, flat(th.road)));
   g.add(ribbon(track, 0, last, -half + 0.55, -half + 0.75, 0.012, flat('#e9eef1')));
   g.add(ribbon(track, 0, last, half - 0.75, half - 0.55, 0.012, flat('#e9eef1')));
@@ -135,6 +136,27 @@ export function buildTrack(track: Track): THREE.Group {
   banner.castShadow = true;
   line.add(banner);
   g.add(line);
+}
+
+export function buildTrack(track: Track): THREE.Group {
+  const th = THEMES[track.theme];
+  const g = new THREE.Group();
+  const half = track.width / 2;
+  const xs = track.center.map((p) => p.x);
+  const ys = track.center.map((p) => p.y);
+  const mid = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+
+  const tex = studTexture(th.ground);
+  tex.repeat.set(500, 500);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(mid.x, -0.04, mid.y);
+  ground.receiveShadow = true;
+  g.add(ground);
+
+  const flat = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.92, side: THREE.DoubleSide });
+  if (track.arena) paveArena(track, g, flat);
+  else paveRoad(track, g, flat);
 
   // walls: one brick per segment, alternating colours, two studs each
   const bricks: { x: number; y: number; h: number; l: number; limit: boolean }[] = [];
@@ -208,7 +230,7 @@ export function buildTrack(track: Track): THREE.Group {
   const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 45;
   for (let k = 0; k < 900 && spots.length < 170; k++) {
     const p = { x: mid.x + (rng() * 2 - 1) * span, y: mid.y + (rng() * 2 - 1) * span, s: 0.8 + rng() * 0.9 };
-    if (track.center.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < half + 5)) continue;
+    if (track.center.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < half + 5) || (track.arena && insideArena(track, p.x, p.y))) continue;
     if (spots.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 4)) continue;
     spots.push(p);
   }

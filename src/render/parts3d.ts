@@ -198,6 +198,45 @@ export function buildPart(p: Pick<Part, 'id' | 'type' | 'rot' | 'cfg'>): PartVie
     const n = add(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 4), M.red));
     n.rotation.z = -Math.PI / 2;
     n.position.y = 0.19;
+  } else if (def.id === 'radar') {
+    add(cyl(0.2, 0.22, 0.12, M.dark));
+    const h = add(new THREE.Group());
+    h.add(cyl(0.045, 0.06, 0.3, M.metal, 0, 0.26));
+    const dish = box(0.06, 0.26, 0.5, M.green, 0, 0.5);
+    h.add(dish, box(0.16, 0.04, 0.04, M.metal, 0.1, 0.5), box(0.06, 0.08, 0.08, M.red, 0.2, 0.5));
+    animate = (a) => (h.rotation.y = -a.angle);
+  } else if (def.id === 'status') {
+    add(box(L * 0.85, 0.14, W * 0.85, M.light));
+    add(box(L * 0.5, 0.06, 0.1, M.red, 0, 0.17));
+    add(box(0.1, 0.06, W * 0.5, M.red, 0, 0.17));
+  } else if (def.weapon) {
+    add(box(L, 0.1, W, M.dark));
+    const h = add(new THREE.Group());
+    const lie = (o: THREE.Mesh) => ((o.rotation.z = Math.PI / 2), o);
+    let flash: Obj | null = null;
+    if (def.id === 'laser') {
+      h.add(cyl(0.17, 0.2, 0.14, M.grey, 0, 0.17), box(0.32, 0.18, 0.2, M.red, 0, 0.33));
+      h.add(lie(cyl(0.045, 0.045, 0.34, M.metal, 0.3, 0.34)));
+      flash = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M.flame);
+      flash.position.set(0.48, 0.34, 0);
+    } else if (def.id === 'flame') {
+      h.add(lie(cyl(0.15, 0.15, 0.5, M.yellow, -0.18, 0.28)), lie(cyl(0.05, 0.05, 0.45, M.metal, 0.24, 0.3)), lie(cyl(0.12, 0.07, 0.14, M.dark, 0.46, 0.3)));
+    } else {
+      h.add(box(0.7, 0.12, 0.7, M.grey, 0, 0.18));
+      for (const s of [-1, 1]) {
+        h.add(lie(cyl(0.15, 0.15, 0.8, M.green, 0, 0.4, s * 0.18)));
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 14), M.red);
+        tip.rotation.z = -Math.PI / 2;
+        tip.position.set(0.5, 0.4, s * 0.18);
+        h.add(tip);
+      }
+    }
+    if (flash) h.add(flash);
+    animate = (a) => {
+      h.rotation.y = -a.angle;
+      h.position.x = def.id === 'flame' ? 0 : -a.power * 0.07; // recoil
+      if (flash) flash.visible = a.power > 0.2;
+    };
   }
   g.userData.partId = p.id;
   return { group: g, animate };

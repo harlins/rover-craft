@@ -35,7 +35,7 @@ export function trackBox(def: TrackDef) {
   const t = getTrack(def.id);
   const xs = t.center.map((p) => p.x);
   const ys = t.center.map((p) => p.y);
-  const pad = 12;
+  const pad = t.arena ? 3 : 12;
   const x = Math.min(...xs) - pad;
   const y = Math.min(...ys) - pad;
   return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
@@ -45,13 +45,23 @@ export function TrackMap({ def, dots }: { def: TrackDef; dots?: { x: number; y: 
   const t = getTrack(def.id);
   const b = trackBox(def);
   const f = t.finishSeg;
+  const marks = dots?.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={(d.big ? 6 : 4.5) * (t.arena ? 0.4 : 1)} fill={d.color} stroke="#fff" stroke-width={t.arena ? 0.6 : 1.6} />);
+  if (t.arena) {
+    return (
+      <svg class="trackmap" viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} role="img" aria-label={`Bentuk arena ${def.name}`}>
+        <path d={path(t.points.map(([x, y]) => ({ x, y })), true)} fill={THEMES[def.theme].road} stroke="#fff" stroke-width="1" />
+        {t.boxes.map((o, i) => <rect key={i} x={-o.size / 2} y={-o.size / 2} width={o.size} height={o.size} transform={`translate(${o.x} ${o.y}) rotate(${(o.heading * 180) / Math.PI})`} fill="#f2b705" />)}
+        {marks}
+      </svg>
+    );
+  }
   return (
     <svg class="trackmap" viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} role="img" aria-label={`Bentuk lintasan ${def.name}`}>
       <path d={path(t.center, t.closed)} fill="none" stroke={THEMES[def.theme].road} stroke-width={def.width} stroke-linejoin="round" />
       {!t.closed && <path d={path(t.center.slice(t.finishIdx), false)} fill="none" stroke="#d7263d" stroke-width={def.width} />}
       <path d={`M${f.ax} ${f.ay}L${f.bx} ${f.by}`} stroke="#fff" stroke-width="3.5" />
       {t.boxes.map((o, i) => <circle key={i} cx={o.x} cy={o.y} r="2.2" fill="#f2b705" />)}
-      {dots?.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.big ? 6 : 4.5} fill={d.color} stroke="#fff" stroke-width="1.6" />)}
+      {marks}
     </svg>
   );
 }
