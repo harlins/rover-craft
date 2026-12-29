@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { Battle } from '../sim/battle';
 import type { Run } from '../sim/run';
+import { DECK_Y } from './hull';
 import { plastic } from './parts3d';
 
 const MAX_BITS = 700;
-const MUZZLE_Y = 1.05;
+const MUZZLE_Y = DECK_Y + 0.4;
 
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; from: THREE.Color; to: THREE.Color; solid: boolean }
 
@@ -75,7 +76,7 @@ export class CombatFx {
         for (let i = 0; i < 2; i++) {
           const a = e.h + (Math.random() - 0.5) * 0.42;
           const v = (e.range / life) * (0.75 + Math.random() * 0.25);
-          this.bit({ x: e.x + Math.cos(a) * 0.5, y: 0.95, z: e.y + Math.sin(a) * 0.5, vx: Math.cos(a) * v, vy: Math.random() * 1.2, vz: Math.sin(a) * v, life, size: 0.75 });
+          this.bit({ x: e.x + Math.cos(a) * 0.5, y: DECK_Y + 0.32, z: e.y + Math.sin(a) * 0.5, vx: Math.cos(a) * v, vy: Math.random() * 1.2, vz: Math.sin(a) * v, life, size: 0.75 });
         }
       } else if (e.kind === 'boom') this.burst(e.x, e.y, 34, 9);
       else {

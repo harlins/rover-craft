@@ -49,6 +49,14 @@ export const CHASSIS_TYPES: Record<
   },
 };
 
+/** How far the body reaches past the stud deck, in metres. Drawn and collided with alike. */
+export const HULL: Record<ChassisType, { nose: number; tail: number; side: number }> = {
+  wheels: { nose: 0.65, tail: 0.35, side: 0.5 },
+  treads: { nose: 0.5, tail: 0.35, side: 0.52 },
+  hover: { nose: 0.75, tail: 0.4, side: 0.42 },
+  thruster: { nose: 0.85, tail: 0.35, side: 0.4 },
+};
+
 const ev = (id: string, label: string): PortDef => ({ id, label, kind: 'event', default: 0 });
 const num = (id: string, label: string, def = 0): PortDef => ({ id, label, kind: 'number', default: def });
 const field = (

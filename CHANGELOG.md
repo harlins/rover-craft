@@ -15,3 +15,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Proximity sensor mengenali rover lain.
 - PWA: tombol Install game di menu, dan game bisa dimainkan offline.
 - Top 10 per map dan rover tersimpan di browser.
+
+### Changed
+
+- Rover digambar ulang: lambung bervolume dengan hidung, kaca kokpit, dan garis cat; ban, rantai, skirt, dan ski sebanding dengan badannya.
+- Batas tabrakan mengikuti bentuk lambung, jadi rover sedikit lebih panjang dan lebar. Zona berhenti di Rem di Garis ditambah 2 m supaya rover lama tetap punya ruang.

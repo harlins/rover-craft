@@ -8,7 +8,8 @@ import type { Battle } from '../sim/battle';
 import type { Track } from '../sim/track';
 import type { Craft } from '../sim/types';
 import { CombatFx } from './combat3d';
-import { CraftView, DECK_Y } from './craft3d';
+import { CraftView } from './craft3d';
+import { DECK_Y } from './hull';
 import { buildPart, plastic } from './parts3d';
 import { buildTrack, THEMES } from './track3d';
 
@@ -140,7 +141,7 @@ export class Stage {
     this.controls.enabled = true;
     this.controls.minDistance = 4;
     this.controls.maxDistance = 22;
-    this.controls.target.set(0, 0.5, 0);
+    this.controls.target.set(0, 0.6, 0);
     this.camera.position.set(-5.2, 5.4, 4.6);
     this.camera.fov = 40;
     this.camera.updateProjectionMatrix();
@@ -148,7 +149,7 @@ export class Stage {
 
   /** Straight-down view with the nose pointing up, or the usual three-quarter view. */
   topView(on: boolean) {
-    this.controls.target.set(0, 0.5, 0);
+    this.controls.target.set(0, 0.6, 0);
     if (on) this.camera.position.set(-0.02, 12.5, 0);
     else this.camera.position.set(-5.2, 5.4, 4.6);
     this.controls.update();
@@ -312,13 +313,13 @@ export class Stage {
     const v = Math.hypot(run.vx, run.vy);
     for (const side of [-1, 1]) {
       const f = (-g.h / 2) * CELL + 0.4;
-      const r = side * ((g.w / 2) * CELL + 0.15);
+      const r = side * ((g.w / 2) * CELL + 0.3);
       const x = run.x + f * c - r * s;
       const z = run.y + f * s + r * c;
       if (!hovering) {
         o.position.set(x, 0.03, z);
         o.rotation.set(0, -Math.atan2(run.vy, run.vx), 0);
-        o.scale.set(v / 60 + 0.12, 1, 0.24);
+        o.scale.set(v / 60 + 0.12, 1, 0.36);
         o.updateMatrix();
         this.marks.setMatrixAt(this.markAt++ % MARKS, o.matrix);
         this.marks.instanceMatrix.needsUpdate = true;
@@ -391,7 +392,7 @@ export class Stage {
       this.controls.update();
     } else if (this.cam === 'cockpit') {
       const nose = (CHASSIS_SIZES[r.run.craft.chassis.size].h / 2) * CELL;
-      cam.set(p.x + Math.cos(h) * (nose - 0.1), 1.5, p.z + Math.sin(h) * (nose - 0.1));
+      cam.set(p.x + Math.cos(h) * (nose - 0.1), DECK_Y + 0.85, p.z + Math.sin(h) * (nose - 0.1));
       this.camera.lookAt(p.x + Math.cos(h) * 12, 0.7, p.z + Math.sin(h) * 12);
     } else if (this.cam === 'top') {
       const goal = new THREE.Vector3(p.x, 62, p.z + 0.01);

@@ -14,7 +14,7 @@ Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap 
 
 **Build Craft** punya tiga langkah:
 
-1. **Chassis.** Wheels, treads, hover, atau thruster, masing-masing dalam tiga ukuran. Ukuran menentukan jumlah stud, berat, dan batas muatan.
+1. **Chassis.** Wheels, treads, hover, atau thruster, masing-masing dalam tiga ukuran. Ukuran menentukan jumlah stud, berat, dan batas muatan. Lambungnya sedikit lebih besar dari papan stud, dan bagian itu ikut menabrak dinding.
 2. **Komponen.** Pasang penggerak, sensor, dan senjata di stud, seperti Lego. Klik untuk memasang, geser untuk memindahkan, `R` memutar, `Delete` melepas.
 3. **Wiring.** Tarik kabel dari output (kanan box) ke input (kiri box). Kabel boleh dijatuhkan ke badan box, lalu pilih input-nya.
 
@@ -89,6 +89,7 @@ npm run build    # typecheck lalu build ke dist/
 Simulasi deterministik untuk seed yang sama. Itu sebabnya bot bisa dites tanpa browser, dan "Lewati giliran" memberi hasil yang sama dengan menonton sampai selesai.
 
 - **Komponen atau box baru:** tambah satu entri di `src/sim/catalog.ts`. Komponen juga butuh model di `src/render/parts3d.ts`.
+- **Bentuk chassis:** lambung, roda, dan rantai ada di `src/render/hull.ts`. Ukuran tabrakannya di `HULL` dalam `src/sim/catalog.ts`.
 - **Senjata baru:** entri komponen dengan `weapon`, lalu perilakunya di `src/sim/battle.ts`.
 - **Arena baru:** tambah garis luar, bata, dan titik start di `ARENAS` (`src/sim/track.ts`).
 - **Map baru:** tambah titik lintasan di `TRACKS` (`src/sim/track.ts`). Tes otomatis memeriksa dinding dan memastikan bot bisa menyelesaikannya.

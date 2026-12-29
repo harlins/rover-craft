@@ -80,19 +80,19 @@ export const TRACKS: TrackDef[] = [
     obstacles: [],
   },
   {
-    id: 'rem1', mission: 'stop', name: 'Garis Pertama', level: 'Mudah', theme: 'meadow', width: 12, laps: 1, zone: 18,
+    id: 'rem1', mission: 'stop', name: 'Garis Pertama', level: 'Mudah', theme: 'meadow', width: 12, laps: 1, zone: 20,
     desc: 'Lurus 90 meter. Berhenti di zona 18 meter setelah garis finis.',
     points: [[0, 0], [36, 0], [72, 0], [114, 0]],
     obstacles: [],
   },
   {
-    id: 'rem2', mission: 'stop', name: 'Dermaga', level: 'Sedang', theme: 'beach', width: 12, laps: 1, zone: 14,
+    id: 'rem2', mission: 'stop', name: 'Dermaga', level: 'Sedang', theme: 'beach', width: 12, laps: 1, zone: 16,
     desc: 'Dua tikungan, lalu dermaga dengan zona berhenti 14 meter.',
     points: [[0, 0], [36, 0], [62, 12], [74, 36], [92, 56], [120, 62], [160, 62]],
     obstacles: [],
   },
   {
-    id: 'rem3', mission: 'stop', name: 'Bibir Tebing', level: 'Sulit', theme: 'dusk', width: 11, laps: 1, zone: 10,
+    id: 'rem3', mission: 'stop', name: 'Bibir Tebing', level: 'Sulit', theme: 'dusk', width: 11, laps: 1, zone: 12,
     desc: 'Lurusan panjang mengundang ngebut, tapi zona berhentinya cuma 10 meter.',
     points: [[0, 0], [30, 0], [52, 14], [54, 40], [74, 58], [104, 58], [150, 58], [204, 58]],
     obstacles: [{ at: 0.45, side: -3, size: 2 }],

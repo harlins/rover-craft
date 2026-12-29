@@ -1,4 +1,4 @@
-import { CELL, CHASSIS_SIZES, CHASSIS_TYPES, ENERGY_MAX, PARTS } from './catalog';
+import { CELL, CHASSIS_SIZES, CHASSIS_TYPES, ENERGY_MAX, HULL, PARTS } from './catalog';
 import { dragOf, massOf, mount } from './craft';
 import { LogicRuntime, mulberry32 } from './logic';
 import { project, raycast, tangentAt, type Track } from './track';
@@ -73,6 +73,9 @@ export class Run {
   private stillSince: number | null = null;
   private len = 0;
   private wid = 0;
+  /** Half width of the whole body, and how far its nose and tail circles sit from the centre. */
+  radius = 0;
+  private reach = [0, 0];
   private mounts: Record<string, { fwd: number; right: number }> = {};
   private env: SensorEnv;
 
@@ -146,6 +149,9 @@ export class Run {
     this.mass = massOf(craft);
     this.len = size.h * CELL;
     this.wid = size.w * CELL + 0.3;
+    const over = HULL[craft.chassis.type];
+    this.radius = (size.w * CELL) / 2 + over.side;
+    this.reach = [this.len / 2 + over.nose - this.radius, this.radius - this.len / 2 - over.tail];
     this.inertia = (this.mass * (this.len ** 2 + this.wid ** 2)) / 12;
     this.mounts = Object.fromEntries(craft.parts.map((p) => [p.id, mount(craft, p)]));
     for (const p of craft.parts) this.act[p.id] ??= { power: 0, angle: 0 };
@@ -155,11 +161,9 @@ export class Run {
   /** Sideways speed, m/s. */
   get slip() { return -this.vx * Math.sin(this.h) + this.vy * Math.cos(this.h); }
   get sliding() { return Math.abs(this.slip) > SLIDE_AT; }
-  /** The body is two circles, nose and tail, of this radius. */
-  get radius() { return this.wid / 2; }
+  /** Centres of the nose and tail circles. */
   ends(): { x: number; y: number }[] {
-    const off = this.len / 2 - this.radius;
-    return [off, -off].map((e) => ({ x: this.x + Math.cos(this.h) * e, y: this.y + Math.sin(this.h) * e }));
+    return this.reach.map((e) => ({ x: this.x + Math.cos(this.h) * e, y: this.y + Math.sin(this.h) * e }));
   }
 
   /** Put the craft somewhere else at rest. */
@@ -319,9 +323,8 @@ export class Run {
 
   /** The body is two circles (nose and tail); each is pushed out of walls with an impulse. */
   private collide() {
-    const r = this.wid / 2;
-    const off = this.len / 2 - r;
-    for (const end of [off, -off]) {
+    const r = this.radius;
+    for (const end of this.reach) {
       for (const seg of this.track.segs) {
         if (Math.abs(seg.ax - this.x) > 6 || Math.abs(seg.ay - this.y) > 6) continue; // segments are ~2 m long
         const cx = this.x + Math.cos(this.h) * end;
