@@ -13,6 +13,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Fisika ngesot dengan bekas ban dan asap.
 - Mission Tempur: 3 arena, 4 bot petarung, radar yang bisa diputar, damage sensor, serta laser, flamethrower, dan missile yang berbagi energi. Skor masuk Top 10 arena.
 - Proximity sensor mengenali rover lain.
+- Time trial: main sendirian di Race dan Rem di Garis, dengan rekor map sebagai target.
 - PWA: tombol Install game di menu, dan game bisa dimainkan offline.
 - Top 10 per map dan rover tersimpan di browser.
 

@@ -26,7 +26,7 @@ Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap 
 | Rem di Garis | Lewati garis finis, lalu berhenti total sebelum menyentuh batas | Garis Pertama, Dermaga, Bibir Tebing |
 | Tempur | Jadi rover terakhir yang bertahan dalam 90 detik | Alun-Alun, Benteng Gurun, Gang Bata |
 
-Lawan 1 sampai 3 bot. Di lintasan bisa **gantian** atau **bareng** (rover tembus pandang dan tidak bertabrakan). **Practice** tidak ada batas waktu, dan logic board bisa diubah sambil rover jalan. Top 10 tiap map, semua rover, dan namanya tersimpan di `localStorage` browser.
+Di lintasan ada tiga cara main: **time trial** (sendirian mengejar rekor), **gantian**, atau **bareng** (rover tembus pandang dan tidak bertabrakan), dua yang terakhir melawan 1 sampai 3 bot. Tempur selalu melawan 1 sampai 3 bot. **Practice** tidak ada batas waktu, dan logic board bisa diubah sambil rover jalan. Top 10 tiap map, semua rover, dan namanya tersimpan di `localStorage` browser.
 
 ### Tempur
 
