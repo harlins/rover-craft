@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { PROX_MAX, radarRange, SOUND_SPEED } from '../sim/catalog';
-import { mount } from '../sim/craft';
+import { CELL, CHASSIS_SIZES, HULL, PROX_MAX, radarRange, SOUND_SPEED } from '../sim/catalog';
+import { corner, mount } from '../sim/craft';
 import type { Run } from '../sim/run';
 import type { Craft, Part } from '../sim/types';
 import { buildHull, DECK_Y, isShared, type Roll } from './hull';
@@ -27,8 +27,8 @@ export class CraftView {
     this.body.add(hull.group);
     this.rolling = hull.roll;
     for (const p of craft.parts) {
-      const v = buildPart(p);
       const m = mount(craft, p);
+      const v = buildPart(p, p.type === 'roller' ? this.rollerArm(p, m) : undefined);
       v.group.position.set(m.fwd, DECK_Y, m.right);
       this.body.add(v.group);
       this.parts.set(p.id, v);
@@ -36,6 +36,15 @@ export class CraftView {
       if (p.type === 'sonar') this.sonarBeam(p, m);
       if (p.type === 'radar') this.radarBeam(p, m);
     }
+  }
+
+  /** From the part to the corner of the body it guards, ahead of the wheels and flush with the collision edge. */
+  private rollerArm(p: Part, m: { fwd: number; right: number }) {
+    const { type, size } = this.craft.chassis;
+    const g = CHASSIS_SIZES[size];
+    const { front, side } = corner(this.craft, p);
+    const past = (type === 'treads' ? 0.12 : -0.1) + (front ? HULL[type].nose : HULL[type].tail);
+    return { x: (front ? 1 : -1) * ((g.h * CELL) / 2 + past) - m.fwd, z: side * ((g.w * CELL) / 2 + HULL[type].side - 0.17) - m.right };
   }
 
   private proxBeam(p: Part, m: { fwd: number; right: number }) {

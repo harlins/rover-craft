@@ -268,6 +268,18 @@ const PART_LIST: PartDef[] = [
     tick: (c) => c.o('hit', c.env.sinceBump < 0.1 ? 1 : 0),
   },
   {
+    id: 'roller', group: 'sensor', name: 'Roller', w: 1, h: 1, mass: 6,
+    desc: 'Roda samping yang menggelinding di dinding, jadi rover menyusurinya tanpa tersangkut. Di atas 10 m/s ia menggesek dan mengerem. Pasang di tepi kiri atau kanan; dengan sepasang di depan, wheels bisa jalan tanpa setir.',
+    inputs: [],
+    outputs: [ev('hit', 'Kena dinding'), ev('clear', 'Lepas')],
+    fields: [],
+    tick: (c) => {
+      const on = c.env.sinceRoll(c.id) < 0.1;
+      c.o('hit', on ? 1 : 0);
+      c.o('clear', on ? 0 : 1);
+    },
+  },
+  {
     id: 'speedo', group: 'sensor', name: 'Speedometer', w: 1, h: 1, mass: 4,
     desc: 'Kecepatan maju (negatif saat mundur), dan event saat ban kehilangan cengkeraman.',
     inputs: [],

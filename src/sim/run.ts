@@ -1,5 +1,5 @@
 import { CELL, CHASSIS_SIZES, CHASSIS_TYPES, ENERGY_MAX, HULL, PARTS } from './catalog';
-import { dragOf, massOf, mount } from './craft';
+import { corner, dragOf, massOf, mount } from './craft';
 import { LogicRuntime, mulberry32 } from './logic';
 import { project, raycast, tangentAt, type Track } from './track';
 import type { Contact, Craft, SensorEnv } from './types';
@@ -18,6 +18,8 @@ const OVERSTEER = 1.45;
 const STUCK_AFTER = 20;
 const TIME_LIMIT = 240;
 
+/** Rated speed (m/s) of a roller, and how hard it brakes (m/s²) above that. Keeps sensors worth fitting. */
+const ROLLER = { speed: 10, brake: 12 };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const approach = (v: number, target: number, step: number) => v + clamp(target - v, -step, step);
 
@@ -51,6 +53,8 @@ export class Run {
   prev: Pose;
   t = 0;
   bumpAt = -Infinity;
+  private rolledAt: Record<string, number> = {};
+  private rollers: { id: string; front: boolean; side: 1 | -1 }[] = [];
   lapTimes: number[] = [];
   finishTime: number | null = null;
   dnf: string | null = null;
@@ -125,6 +129,7 @@ export class Run {
       },
       get yawRateDeg() { return self.w / RAD; },
       get sinceBump() { return self.t - self.bumpAt; },
+      sinceRoll: (id) => self.t - (self.rolledAt[id] ?? -Infinity),
       rivals: (id) => self.rivals?.contacts(self, id) ?? [],
       rayRival: (id, deg, range) => {
         if (!self.rivals) return Infinity;
@@ -154,6 +159,7 @@ export class Run {
     this.reach = [this.len / 2 + over.nose - this.radius, this.radius - this.len / 2 - over.tail];
     this.inertia = (this.mass * (this.len ** 2 + this.wid ** 2)) / 12;
     this.mounts = Object.fromEntries(craft.parts.map((p) => [p.id, mount(craft, p)]));
+    this.rollers = craft.parts.filter((p) => p.type === 'roller').map((p) => ({ id: p.id, ...corner(craft, p) }));
     for (const p of craft.parts) this.act[p.id] ??= { power: 0, angle: 0 };
   }
 
@@ -321,9 +327,17 @@ export class Run {
     this.topSpeed = Math.max(this.topSpeed, vf);
   }
 
+  /** The roller taking a contact at this end, unless the wall is met almost head-on. */
+  private rollerAt(front: boolean, nx: number, ny: number) {
+    const across = -nx * Math.sin(this.h) + ny * Math.cos(this.h); // wall normal seen from the craft, + = pushes right
+    if (Math.abs(across) < 0.35) return undefined;
+    return this.rollers.find((r) => r.front === front && r.side === (across > 0 ? -1 : 1));
+  }
+
   /** The body is two circles (nose and tail); each is pushed out of walls with an impulse. */
   private collide() {
     const r = this.radius;
+    let rolling = false;
     for (const end of this.reach) {
       for (const seg of this.track.segs) {
         if (Math.abs(seg.ax - this.x) > 6 || Math.abs(seg.ay - this.y) > 6) continue; // segments are ~2 m long
@@ -346,22 +360,40 @@ export class Run {
         const vx = this.vx - this.w * ry;
         const vy = this.vy + this.w * rx;
         const vn = vx * nx + vy * ny;
-        this.bumpAt = this.t;
+        const roller = this.rollerAt(end === this.reach[0], nx, ny);
+        if (roller) {
+          this.rolledAt[roller.id] = this.t;
+          rolling = true;
+        }
+        else this.bumpAt = this.t;
         if (seg.limit && !this.dnf) this.dnf = 'Menyentuh batas';
+        if (roller?.front && this.speed > 0) {
+          // The wheel follows the wall and takes the nose with it.
+          const off = Math.sin(Math.atan2(ey, ex) - this.h) * Math.sign(ex * Math.cos(this.h) + ey * Math.sin(this.h));
+          this.w = clamp(Math.asin(clamp(off, -1, 1)) * 5, -3, 3);
+        }
         if (vn >= 0) continue;
         const rn = rx * ny - ry * nx;
-        const j = (-(1.2) * vn) / (1 / this.mass + (rn * rn) / this.inertia);
+        const j = (-(roller ? 1 : 1.2) * vn) / (1 / this.mass + (rn * rn) / this.inertia);
         const tx = -ny;
         const ty = nx;
         const vt = vx * tx + vy * ty;
         const rt = rx * ty - ry * tx;
-        const jt = clamp(-vt / (1 / this.mass + (rt * rt) / this.inertia), -0.2 * j, 0.2 * j);
+        const jt = roller ? 0 : clamp(-vt / (1 / this.mass + (rt * rt) / this.inertia), -0.2 * j, 0.2 * j);
         const jx = nx * j + tx * jt;
         const jy = ny * j + ty * jt;
         this.vx += jx / this.mass;
         this.vy += jy / this.mass;
         this.w += (rx * jy - ry * jx) / this.inertia;
       }
+    }
+    for (const q of this.rollers) this.act[q.id].power = this.t - (this.rolledAt[q.id] ?? -Infinity) < 0.1 ? this.speed / ROLLER.speed : 0; // for the 3D model
+    if (rolling) {
+      // Rollers have small bearings: past their rated speed they scrub, so steering through a bend stays faster.
+      const v = Math.hypot(this.vx, this.vy);
+      const k = v > ROLLER.speed ? approach(v, ROLLER.speed, ROLLER.brake * DT) / v : 1;
+      this.vx *= k;
+      this.vy *= k;
     }
   }
 

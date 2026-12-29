@@ -64,6 +64,7 @@ Contoh balap paling kecil: `Proximity -45° → Dinding` ke `Steering → Ke kan
 | Bearing | Searah, Terbalik, dan sudut koreksi |
 | Radar | Musuh, Kosong, sudut, dan jaraknya. Arah piringan dan laju putarnya adalah input. Makin lebar makin pendek jangkauannya, dan bata menghalangi |
 | Damage sensor | Kena tembak, HP, dan energi |
+| Roller | Kena dinding dan Lepas. Roda samping yang menyusuri dinding; di atas 10 m/s ia mengerem, jadi sensor tetap lebih cepat |
 | Bumper, Speedometer, Gyro | Tabrakan; kecepatan dan ngesot; arah hadap dan laju putar |
 
 Box logika: Timer, Delay, Tahan; Angka, Tambah, Kurang, Kali, Bagi, Terkecil, Terbesar, Absolut, Batas, Random; Banding, Dan, Atau, Bukan, Pilih, Saklar, Variabel, Memori, Counter.

@@ -132,6 +132,8 @@ export interface SensorEnv {
   bearingDeg: number;
   /** Seconds since the last wall contact. */
   sinceBump: number;
+  /** Seconds since this roller last touched a wall. */
+  sinceRoll(id: string): number;
   /** Opponents in line of sight of this block. Always empty outside combat. */
   rivals(blockId: string): Contact[];
   /** Distance to the nearest opponent along a ray, ignoring walls. */

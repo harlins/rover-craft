@@ -21,6 +21,7 @@ export function placeError(craft: Craft, type: string, x: number, y: number, rot
   if (def.chassis && !def.chassis.includes(craft.chassis.type)) return 'Tidak cocok dengan chassis ini';
   if (!ignoreId && slotFull(craft, def)) return `Maksimal ${def.max} di satu craft`;
   if (x < 0 || y < 0 || x + f.w > g.w || y + f.h > g.h) return 'Keluar dari chassis';
+  if (type === 'roller' && x > 0 && x < g.w - 1) return 'Roller harus di tepi kiri atau kanan';
   for (const p of craft.parts) {
     if (p.id === ignoreId) continue;
     const q = footprint(p.type, p.rot);
@@ -40,13 +41,20 @@ export function mount(craft: Craft, p: Part): { fwd: number; right: number } {
   return { fwd: (g.h / 2 - (p.y + f.h / 2)) * CELL, right: (p.x + f.w / 2 - g.w / 2) * CELL };
 }
 
+/** Which corner of the body a roller guards: its arm reaches the nearest one. */
+export function corner(craft: Craft, p: Part): { front: boolean; side: 1 | -1 } {
+  const m = mount(craft, p);
+  return { front: m.fwd >= 0, side: m.right < 0 ? -1 : 1 };
+}
+
 /** What still has to be installed before the craft can drive. */
 export function missing(craft: Craft): string[] {
   const has = (slot: string) => craft.parts.some((p) => PARTS[p.type].slot === slot);
   switch (craft.chassis.type) {
     case 'wheels': {
       const out: string[] = [];
-      if (!has('steer')) out.push('steering wheel');
+      const guided = [-1, 1].every((s) => craft.parts.some((p) => p.type === 'roller' && corner(craft, p).front && corner(craft, p).side === s));
+      if (!has('steer') && !guided) out.push('steering wheel');
       if (!craft.parts.some((p) => p.type.startsWith('engine'))) out.push('engine');
       return out;
     }
