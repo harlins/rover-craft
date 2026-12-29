@@ -15,7 +15,7 @@ Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap 
 **Build Craft** punya tiga langkah:
 
 1. **Chassis.** Wheels, treads, hover, atau thruster, masing-masing dalam tiga ukuran. Ukuran menentukan jumlah stud, berat, dan batas muatan. Lambungnya sedikit lebih besar dari papan stud, dan bagian itu ikut menabrak dinding.
-2. **Komponen.** Pasang penggerak, sensor, dan senjata di stud, seperti Lego. Klik untuk memasang, geser untuk memindahkan, `R` memutar, `Delete` melepas.
+2. **Komponen.** Pasang penggerak, sensor, dan senjata di stud, seperti Lego. Klik untuk memasang, geser untuk memindahkan, `R` memutar, `Delete` melepas. Di laptop, library, papan stud, dan model 3D tampil berdampingan.
 3. **Wiring.** Tarik kabel dari output (kanan box) ke input (kiri box). Kabel boleh dijatuhkan ke badan box, lalu pilih input-nya.
 
 **Mission** berisi pilihan tipe, lalu map:
@@ -53,11 +53,11 @@ Semua kabel membawa angka. Port **event** (kotak kuning) menyala kalau nilainya 
 
 Contoh tempur paling kecil: `Radar → Musuh` ke `Laser → Tembak`, dan `Radar → Sudut musuh` ke `Laser → Arah`.
 
-Contoh balap paling kecil: `Proximity 45° kiri → Dinding` ke `Steering → Ke kanan`, dan sebaliknya.
+Contoh balap paling kecil: `Proximity -45° → Dinding` ke `Steering → Ke kanan`, dan `Proximity 45°` ke `Ke kiri`. Angle 0° menghadap depan, minus ke kiri, plus ke kanan.
 
 | Sensor | Output |
 | --- | --- |
-| Proximity | Dinding, Kosong, Finis, dan jaraknya; juga Rover lain. Min dan Max juga input, jadi jangkauan bisa berubah saat jalan |
+| Proximity | Dinding, Kosong, Finis, dan jaraknya; juga Rover lain. Range (1 sampai 20 m) juga input, jadi bisa berubah saat jalan |
 | Sonar | Harus di-ping. Gema dinding dan finis datang terpisah sesuai jarak |
 | Line tracker | Geseran terhadap garis tengah |
 | Finish sensor | Lewat garis (sesaat) dan Sudah finis (menetap) |

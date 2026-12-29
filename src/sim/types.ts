@@ -12,6 +12,8 @@ export interface PortDef {
   kind: PortKind;
   /** Inputs only: value used while no wire is attached (editable by the player). */
   default?: number;
+  /** Inputs with a known span are shown as a slider. */
+  span?: { min: number; max: number; step: number; unit: string };
 }
 
 export interface FieldDef {

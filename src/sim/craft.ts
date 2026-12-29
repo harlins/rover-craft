@@ -106,6 +106,18 @@ export function prune(craft: Craft): number {
   return all.length - kept.length;
 }
 
+/** Brings a craft saved by an older version up to date: proximity sensors no longer have a minimum. */
+export function upgrade(craft: Craft): Craft {
+  const c = structuredClone(craft);
+  const prox = c.parts.filter((p) => p.type === 'prox');
+  for (const p of prox) {
+    delete p.inp.min;
+    delete p.bind?.min;
+  }
+  c.wires = c.wires.filter((w) => !(w.to[1] === 'min' && prox.some((p) => p.id === w.to[0])));
+  return c;
+}
+
 export function pruneWires(craft: Craft) {
   const ids = new Set([...craft.parts, ...craft.nodes].map((b) => b.id));
   craft.wires = craft.wires.filter((w) => ids.has(w.from[0]) && ids.has(w.to[0]));

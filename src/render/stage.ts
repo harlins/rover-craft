@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { CELL, CHASSIS_SIZES } from '../sim/catalog';
+import { CELL, CHASSIS_SIZES, HULL } from '../sim/catalog';
 import { footprint, mount } from '../sim/craft';
 import { SLIDE_AT, type Run } from '../sim/run';
 import type { Battle } from '../sim/battle';
@@ -49,6 +49,8 @@ export class Stage {
   private quality = 0;
   private slow = 0;
   private inset = { left: 0, right: 0, bottom: 0 };
+  /** A second, freely turning view of the garage craft, drawn over the area of a page element. */
+  private model: { el: HTMLElement; camera: THREE.PerspectiveCamera; controls: OrbitControls } | null = null;
 
   constructor(public canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -140,7 +142,7 @@ export class Stage {
     this.shadowBox(8);
     this.controls.enabled = true;
     this.controls.minDistance = 4;
-    this.controls.maxDistance = 22;
+    this.controls.maxDistance = 32;
     this.controls.target.set(0, 0.6, 0);
     this.camera.position.set(-5.2, 5.4, 4.6);
     this.camera.fov = 40;
@@ -150,9 +152,68 @@ export class Stage {
   /** Straight-down view with the nose pointing up, or the usual three-quarter view. */
   topView(on: boolean) {
     this.controls.target.set(0, 0.6, 0);
-    if (on) this.camera.position.set(-0.02, 12.5, 0);
+    const c = this.garageView?.craft.chassis;
+    if (on && c) {
+      // Far enough that the whole hull fits between the title bar, the view buttons and the hint.
+      const long = CHASSIS_SIZES[c.size].h * CELL + HULL[c.type].nose + HULL[c.type].tail;
+      const h = this.canvas.parentElement!.clientHeight;
+      const free = Math.max(120, h - this.inset.bottom - 260);
+      const d = 1.2 + (long * h) / free / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+      this.camera.position.set(-0.02, Math.min(this.controls.maxDistance - 1, Math.max(9, d)), 0);
+    }
     else this.camera.position.set(-5.2, 5.4, 4.6);
     this.controls.update();
+  }
+
+  /** Show the craft in 3D inside `el` while the main view stays on the stud deck. Returns the undo. */
+  attachModel(el: HTMLElement): () => void {
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    const controls = new OrbitControls(camera, el);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.maxPolarAngle = 1.5;
+    controls.minDistance = 5;
+    controls.maxDistance = 26;
+    controls.target.set(0, 0.6, 0);
+    this.model = { el, camera, controls };
+    this.controls.enableRotate = false;
+    this.frameModel();
+    return () => {
+      controls.dispose();
+      this.model = null;
+      this.controls.enableRotate = true;
+    };
+  }
+
+  /** Back to the default angle, at a distance that suits the chassis. */
+  frameModel() {
+    const c = this.garageView?.craft.chassis;
+    if (!this.model || !c) return;
+    this.model.camera.position.set(0.66, 0.5, 0.62).multiplyScalar(4.4 + CHASSIS_SIZES[c.size].h * CELL * 1.5);
+    this.model.controls.update();
+  }
+
+  private renderModel() {
+    if (!this.model || !this.garageView) return;
+    const { el, camera, controls } = this.model;
+    const all = this.canvas.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    controls.update();
+    camera.aspect = r.width / r.height;
+    camera.updateProjectionMatrix();
+    const beams = this.garageView.beams.visible;
+    this.garageView.beams.visible = false;
+    const area = [r.left - all.left, all.bottom - r.bottom, r.width, r.height] as const;
+    this.renderer.setViewport(...area);
+    this.renderer.setScissor(...area);
+    this.renderer.setScissorTest(true);
+    this.renderer.shadowMap.autoUpdate = false; // same craft, same light
+    this.renderer.render(this.scene, camera);
+    this.renderer.shadowMap.autoUpdate = true;
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, all.width, all.height);
+    this.garageView.beams.visible = beams;
   }
 
   private shadowBox(r: number) {
@@ -351,6 +412,7 @@ export class Stage {
     }
     this.adapt(dt); // may resize, which clears the canvas, so it has to come before drawing
     this.renderer.render(this.scene, this.camera);
+    if (this.garage.visible) this.renderModel();
   }
 
   /** Trade resolution, then shadows, for frame rate on weak GPUs. */

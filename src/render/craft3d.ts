@@ -48,12 +48,10 @@ export class CraftView {
     g.add(beam, dot);
     this.beams.add(g);
     this.beamUpdate.push((run) => {
-      const min = Math.max(0, run ? run.logic.input(p.id, 'min') : (p.inp.min ?? 0));
       const max = Math.min(PROX_MAX, run ? run.logic.input(p.id, 'max') : (p.inp.max ?? 8));
       const o = run?.logic.out[p.id];
       const end = o ? Math.min(o.dist ?? max, max) : max;
-      beam.position.x = Math.min(min, end);
-      beam.scale.x = Math.max(0.01, end - Math.min(min, end));
+      beam.scale.x = Math.max(0.01, end);
       dot.position.x = end;
       mat.color.set(o?.hit ? '#e11d2e' : o?.finish ? '#17a34a' : '#0a6ebd');
       mat.opacity = o && !o.hit && !o.finish ? 0.35 : 0.75;

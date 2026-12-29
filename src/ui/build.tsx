@@ -121,13 +121,42 @@ function StatBars({ craft }: { craft: Craft }) {
   );
 }
 
+/** Drag for a rough value, type for an exact one, or read it from a variable. */
+function Slider(p: {
+  id: string; label: string; span: { min: number; max: number; step: number; unit: string }; value: number; bound?: number;
+  quick?: number[]; note?: string; onValue: (v: number) => void; onBind: (k: number | undefined) => void;
+}) {
+  return (
+    <div class="slider">
+      <div class="inline"><label for={p.id}>{p.label}</label><NumField id={p.id} value={p.value} bound={p.bound} {...p.span} onValue={p.onValue} onBind={p.onBind} /></div>
+      {p.bound === undefined && <>
+        <input type="range" aria-label={p.label} min={p.span.min} max={p.span.max} step={p.span.step} value={p.value} onInput={(e) => p.onValue(e.currentTarget.valueAsNumber)} />
+        {p.quick && <div class="quick">{p.quick.map((a) => <button key={a} aria-pressed={p.value === a} onClick={() => p.onValue(a)}>{a}°</button>)}</div>}
+      </>}
+      {p.note && <small>{p.note}</small>}
+    </div>
+  );
+}
+
 function useInset(stage: Stage, left: number, right: number) {
   useEffect(() => {
-    const f = () => (innerWidth > 800 ? stage.setInset(left, right) : stage.setInset(0, 0, innerHeight * 0.4));
+    const f = () => (innerWidth > 800 ? stage.setInset(left, right) : stage.setInset(0, 0, innerHeight * 0.4 - 62));
     f();
     addEventListener('resize', f);
     return () => { removeEventListener('resize', f); stage.setInset(0, 0); };
   }, [left, right]);
+}
+
+/** Width of the model column on screens wide enough to show library, deck and model at once; otherwise 0. */
+function useSide(): number {
+  const get = () => (innerWidth >= 1100 ? Math.round(Math.max(340, Math.min(540, innerWidth * 0.29))) : 0);
+  const [side, setSide] = useState(get);
+  useEffect(() => {
+    const f = () => setSide(get());
+    addEventListener('resize', f);
+    return () => removeEventListener('resize', f);
+  }, []);
+  return side;
 }
 
 function ChassisStep({ stage, craft, next }: { stage: Stage; craft: Craft; next: () => void }) {
@@ -183,10 +212,15 @@ function PartsStep({ stage, craft, next }: { stage: Stage; craft: Craft; next: (
   const part = craft.parts.find((p) => p.id === sel);
   const ref = useRef({ craft, tool, rot, sel });
   ref.current = { craft, tool, rot, sel };
-  useInset(stage, 330, 300);
+  const side = useSide();
+  const split = side > 0;
+  const model = useRef<HTMLDivElement>(null);
+  useInset(stage, 330, split ? side + 14 : 300);
 
-  useEffect(() => stage.topView(top), [top]);
   useEffect(() => stage.setCraft(craft, { selected: sel, beams: true }), [craft, sel]);
+  useEffect(() => stage.topView(top || split), [top, split, side, craft.id]);
+  useEffect(() => (split ? stage.attachModel(model.current!) : undefined), [split]);
+  useEffect(() => stage.frameModel(), [craft.id]);
 
   const cellFor = (type: string, r: 0 | 1, cx: number, cy: number) => {
     const c = stage.pickCell(ref.current.craft, cx, cy);
@@ -339,37 +373,38 @@ function PartsStep({ stage, craft, next }: { stage: Stage; craft: Craft; next: (
         ))}
       </aside>
 
-      <div class="viewmode">
-        <button aria-pressed={top} onClick={() => setTop(true)}>Dari atas</button>
-        <button aria-pressed={!top} onClick={() => setTop(false)}>3D</button>
-      </div>
-      <p class="under" role="status">
+      {split ? (
+        <div class="model3d" ref={model} style={{ width: `${side}px` }} aria-label="Model 3D, geser untuk memutar">
+          <span>Model 3D</span>
+          <button onClick={() => stage.frameModel()}>Reset sudut</button>
+        </div>
+      ) : (
+        <div class="viewmode">
+          <button aria-pressed={top} onClick={() => setTop(true)}>Dari atas</button>
+          <button aria-pressed={!top} onClick={() => setTop(false)}>3D</button>
+        </div>
+      )}
+      <p class="under" role="status" style={split ? { left: `calc(50% + ${(330 - side - 14) / 2}px)` } : undefined}>
         {msg ? <b class="bad">{msg}</b> : tool ? <>Klik di chassis untuk memasang <b>{PARTS[tool].name}</b>. Tekan R untuk memutar, Esc untuk batal.</> : <>Muatan {load} dari {max} kg. Geser komponen untuk memindahkan.</>}
       </p>
 
-      <aside class="panel right">
+      <aside class={`panel right ${split ? 'below' : ''}`} style={split ? { width: `${side}px` } : undefined}>
         {part ? (
           <>
             <h2>{blockLabel(craft, part)}</h2>
             <p>{PARTS[part.type].desc}</p>
-            {PARTS[part.type].fields.map((f) => {
-              const v = part.cfg[f.key] ?? f.default;
-              const set = (x: number) => editCraft((c) => (c.parts.find((p) => p.id === part.id)!.cfg[f.key] = x), `c${part.id}${f.key}`);
-              return (
-                <div class="slider" key={f.key}>
-                  <label for={`p-${f.key}`}>{f.label}<b>{f.key === 'angle' && v !== 0 && Math.abs(v) !== 180 ? `${Math.abs(v)}° ${v < 0 ? 'kiri' : 'kanan'}` : `${v}${f.unit ?? ''}`}</b></label>
-                  <input id={`p-${f.key}`} type="range" min={f.min} max={f.max} step={f.step} value={v} onInput={(e) => set(e.currentTarget.valueAsNumber)} />
-                  {f.key === 'angle' && <div class="quick">{[-90, -45, 0, 45, 90].map((a) => <button key={a} aria-pressed={v === a} onClick={() => set(a)}>{a === 0 ? 'Depan' : `${Math.abs(a)}° ${a < 0 ? 'ki' : 'ka'}`}</button>)}</div>}
-                </div>
+            {PARTS[part.type].fields.map((f) => (
+              <Slider key={f.key} id={`p-${f.key}`} label={f.label} span={{ min: f.min, max: f.max, step: f.step, unit: f.unit ?? '' }} value={part.cfg[f.key] ?? f.default} bound={part.bind?.[`cfg:${f.key}`]}
+                onValue={(x) => editCraft((c) => (c.parts.find((p) => p.id === part.id)!.cfg[f.key] = x), `c${part.id}${f.key}`)} onBind={(k) => setBind(part.id, `cfg:${f.key}`, k)}
+                quick={f.key === 'angle' ? [-90, -45, 0, 45, 90] : undefined} note={f.key === 'angle' ? '0° ke depan, minus ke kiri, plus ke kanan.' : undefined} />
+            ))}
+            {PARTS[part.type].inputs.filter((p) => p.kind === 'number' && !craft.wires.some((w) => w.to[0] === part.id && w.to[1] === p.id)).map((p) => {
+              const own = { id: `pi-${p.id}`, value: part.inp[p.id] ?? p.default ?? 0, bound: part.bind?.[p.id],
+                onValue: (x: number) => editCraft((c) => (c.parts.find((q) => q.id === part.id)!.inp[p.id] = x), `i${part.id}${p.id}`), onBind: (k: number | undefined) => setBind(part.id, p.id, k) };
+              return p.span ? <Slider key={p.id} label={p.label} span={p.span} {...own} /> : (
+                <div class="inline" key={p.id}><label for={own.id}>{p.label}</label><NumField {...own} /></div>
               );
             })}
-            {PARTS[part.type].inputs.filter((p) => p.kind === 'number' && !craft.wires.some((w) => w.to[0] === part.id && w.to[1] === p.id)).map((p) => (
-              <div class="inline" key={p.id}>
-                <label for={`pi-${p.id}`}>{p.label}</label>
-                <NumField id={`pi-${p.id}`} value={part.inp[p.id] ?? p.default ?? 0} bound={part.bind?.[p.id]}
-                  onValue={(x) => editCraft((c) => (c.parts.find((q) => q.id === part.id)!.inp[p.id] = x))} onBind={(k) => setBind(part.id, p.id, k)} />
-              </div>
-            ))}
             <div class="actions">
               {PARTS[part.type].w !== PARTS[part.type].h && <button onClick={rotate}>Putar (R)</button>}
               <button class="danger" onClick={remove}>Lepas</button>

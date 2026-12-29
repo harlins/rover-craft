@@ -19,5 +19,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Proximity sensor memakai satu Range dalam meter, pengganti Min dan Max. Rover lama disesuaikan otomatis: Max jadi Range, dan kabel ke Min dilepas.
+- Arah sensor ditulis sebagai angle bertanda: minus ke kiri, plus ke kanan.
+- Langkah Komponen di laptop menampilkan library, papan stud, dan model 3D berdampingan.
+- Rover pertama kosong, tanpa komponen bawaan.
 - Rover digambar ulang: lambung bervolume dengan hidung, kaca kokpit, dan garis cat; ban, rantai, skirt, dan ski sebanding dengan badannya.
 - Batas tabrakan mengikuti bentuk lambung, jadi rover sedikit lebih panjang dan lebar. Zona berhenti di Rem di Garis ditambah 2 m supaya rover lama tetap punya ruang.

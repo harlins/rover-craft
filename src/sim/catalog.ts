@@ -1,6 +1,7 @@
 import type { ChassisSize, ChassisType, FieldDef, LogicDef, PartDef, PortDef } from './types';
 
 export const CELL = 0.5; // metres per stud
+export const PROX_MAX = 20;
 
 const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
 
@@ -149,25 +150,23 @@ const PART_LIST: PartDef[] = [
 
   {
     id: 'prox', group: 'sensor', name: 'Proximity sensor', w: 1, h: 1, mass: 5,
-    desc: 'Laser lurus yang membedakan dinding, garis finis, dan rover lain. Event menyala selama jaraknya di antara Min dan Max (paling jauh 20 m).',
-    inputs: [num('min', 'Min m', 0), num('max', 'Max m', 8)],
+    desc: 'Laser lurus yang membedakan dinding, garis finis, dan rover lain. Event menyala selama benda itu ada di dalam range.',
+    // The id predates the name; saved crafts and wires still refer to it.
+    inputs: [{ ...num('max', 'Range', 8), span: { min: 1, max: PROX_MAX, step: 0.5, unit: 'm' } }],
     outputs: [ev('hit', 'Dinding'), ev('clear', 'Kosong'), num('dist', 'Jarak dinding'), ev('finish', 'Finis'), num('fdist', 'Jarak finis'), ev('rover', 'Rover')],
-    fields: [field('angle', 'Arah', 0, -180, 180, 5, '°')],
+    fields: [field('angle', 'Angle', 0, -180, 180, 5, '°')],
     tick: (c) => {
-      // Min/max are inputs, so the detection window can be wired to change on the fly.
-      const max = Math.max(0, Math.min(PROX_MAX, c.i('max')));
-      const min = c.i('min');
-      const d = c.env.ray(c.id, c.f('angle'), max);
-      const hit = d >= min && d <= max;
-      c.o('hit', hit ? 1 : 0);
-      c.o('clear', hit ? 0 : 1);
-      c.o('dist', Math.min(d, max)); // nothing seen reads as "max"
-      const f = c.env.rayFinish(c.id, c.f('angle'), max);
-      c.o('finish', f >= min && f <= max ? 1 : 0);
-      c.o('fdist', Math.min(f, max));
+      // An input, so the range can be wired to change on the fly.
+      const range = Math.max(0, Math.min(PROX_MAX, c.i('max')));
+      const d = c.env.ray(c.id, c.f('angle'), range);
+      c.o('hit', d <= range ? 1 : 0);
+      c.o('clear', d <= range ? 0 : 1);
+      c.o('dist', Math.min(d, range)); // nothing seen reads as the full range
+      const f = c.env.rayFinish(c.id, c.f('angle'), range);
+      c.o('finish', f <= range ? 1 : 0);
+      c.o('fdist', Math.min(f, range));
       // Walls hide whatever is behind them.
-      const r = c.env.rayRival(c.id, c.f('angle'), Math.min(d, max));
-      c.o('rover', r >= min && r <= max ? 1 : 0);
+      c.o('rover', c.env.rayRival(c.id, c.f('angle'), Math.min(d, range)) <= range ? 1 : 0);
     },
   },
   {
@@ -180,7 +179,7 @@ const PART_LIST: PartDef[] = [
       ev('miss', 'Kosong'),
     ],
     fields: [
-      field('angle', 'Arah', 0, -180, 180, 5, '°'),
+      field('angle', 'Angle', 0, -180, 180, 5, '°'),
       field('cone', 'Lebar', 20, 5, 60, 5, '°'),
       field('range', 'Jangkauan', 40, 10, 60, 5, 'm'),
     ],
@@ -351,7 +350,6 @@ export const ENERGY_REGEN = 14;
 /** Same transmitter power spread over a wider beam reaches less far. */
 export const radarRange = (cone: number) => 60 * Math.sqrt(20 / cone);
 
-export const PROX_MAX = 20;
 
 /** Deliberately slow so echo delay is something the player has to design around. */
 export const SOUND_SPEED = 120;
