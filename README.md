@@ -23,7 +23,7 @@ Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap 
 | Tipe | Tujuan | Map |
 | --- | --- | --- |
 | Race | Selesaikan 2 lap secepat mungkin | Lapangan Oval, Tanjung Pasir, Kelok Gurun, Gudang Bata, Puncak Salju |
-| Rem di Garis | Lewati garis finis, lalu berhenti total sebelum menyentuh batas | Garis Pertama, Dermaga, Bibir Tebing |
+| Rem di Garis | Lewati garis finish, lalu berhenti total sebelum menyentuh batas | Garis Pertama, Dermaga, Bibir Tebing |
 | Tempur | Jadi rover terakhir yang bertahan dalam 90 detik | Alun-Alun, Benteng Gurun, Gang Bata |
 
 Di lintasan ada tiga cara main: **time trial** (sendirian mengejar rekor), **gantian**, atau **bareng** (rover tembus pandang dan tidak bertabrakan), dua yang terakhir melawan 1 sampai 3 bot. Tempur selalu melawan 1 sampai 3 bot. **Practice** tidak ada batas waktu, dan logic board bisa diubah sambil rover jalan. Top 10 tiap map, semua rover, dan namanya tersimpan di `localStorage` browser.
@@ -65,10 +65,10 @@ Contoh balap paling kecil: `Proximity -45° → Dinding` ke `Steering → Ke kan
 
 | Sensor | Output |
 | --- | --- |
-| Proximity | Dinding, Kosong, Finis, dan jaraknya; juga Rover lain. Range (1 sampai 20 m) juga input, jadi bisa berubah saat jalan |
-| Sonar | Harus di-ping. Gema dinding dan finis datang terpisah sesuai jarak |
+| Proximity | Dinding, Kosong, Finish, dan jaraknya; juga Rover lain. Range (1 sampai 20 m) juga input, jadi bisa berubah saat jalan |
+| Sonar | Harus di-ping. Gema dinding dan finish datang terpisah sesuai jarak |
 | Line tracker | Geseran terhadap garis tengah |
-| Finish sensor | Lewat garis (sesaat) dan Sudah finis (menetap) |
+| Finish sensor | Lewat garis (sesaat) dan Sudah finish (menetap) |
 | Bearing | Searah, Terbalik, dan sudut koreksi |
 | Radar | Musuh, Kosong, sudut, dan jaraknya. Arah piringan dan laju putarnya adalah input. Makin lebar makin pendek jangkauannya, dan bata menghalangi |
 | Damage sensor | Kena tembak, HP, dan energi |

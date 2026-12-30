@@ -81,7 +81,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: 'rem1', mission: 'stop', name: 'Garis Pertama', level: 'Mudah', theme: 'meadow', width: 12, laps: 1, zone: 20,
-    desc: 'Lurus 90 meter. Berhenti di zona 18 meter setelah garis finis.',
+    desc: 'Lurus 90 meter. Berhenti di zona 18 meter setelah garis finish.',
     points: [[0, 0], [36, 0], [72, 0], [114, 0]],
     obstacles: [],
   },

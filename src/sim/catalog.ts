@@ -150,10 +150,10 @@ const PART_LIST: PartDef[] = [
 
   {
     id: 'prox', group: 'sensor', name: 'Proximity sensor', w: 1, h: 1, mass: 5,
-    desc: 'Laser lurus yang membedakan dinding, garis finis, dan rover lain. Event menyala selama benda itu ada di dalam range.',
+    desc: 'Laser lurus yang membedakan dinding, garis finish, dan rover lain. Event menyala selama benda itu ada di dalam range.',
     // The id predates the name; saved crafts and wires still refer to it.
     inputs: [{ ...num('max', 'Range', 8), span: { min: 1, max: PROX_MAX, step: 0.5, unit: 'm' } }],
-    outputs: [ev('hit', 'Dinding'), ev('clear', 'Kosong'), num('dist', 'Jarak dinding'), ev('finish', 'Finis'), num('fdist', 'Jarak finis'), ev('rover', 'Rover')],
+    outputs: [ev('hit', 'Dinding'), ev('clear', 'Kosong'), num('dist', 'Jarak dinding'), ev('finish', 'Finish'), num('fdist', 'Jarak finish'), ev('rover', 'Rover')],
     fields: [field('angle', 'Angle', 0, -180, 180, 5, '°')],
     tick: (c) => {
       // An input, so the range can be wired to change on the fly.
@@ -175,7 +175,7 @@ const PART_LIST: PartDef[] = [
     inputs: [ev('ping', 'Ping')],
     outputs: [
       ev('echo', 'Gema dinding'), num('dist', 'Jarak dinding'),
-      ev('finish', 'Gema finis'), num('fdist', 'Jarak finis'),
+      ev('finish', 'Gema finish'), num('fdist', 'Jarak finish'),
       ev('miss', 'Kosong'),
     ],
     fields: [
@@ -234,9 +234,9 @@ const PART_LIST: PartDef[] = [
   },
   {
     id: 'finish', group: 'sensor', name: 'Finish sensor', w: 1, h: 1, mass: 5,
-    desc: 'Kamera ke bawah yang mengenali garis finis tepat saat dilewati. Letaknya di craft menentukan kapan terbaca.',
+    desc: 'Kamera ke bawah yang mengenali garis finish tepat saat dilewati. Letaknya di craft menentukan kapan terbaca.',
     inputs: [],
-    outputs: [ev('cross', 'Lewat garis'), ev('past', 'Sudah finis')],
+    outputs: [ev('cross', 'Lewat garis'), ev('past', 'Sudah finish')],
     fields: [],
     tick: (c) => {
       const n = c.env.crossings(c.id);

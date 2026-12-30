@@ -12,7 +12,7 @@ import { TrackMap } from './bits';
 
 const TYPES: { id: MissionType; name: string; desc: string }[] = [
   { id: 'race', name: 'Race', desc: 'Selesaikan semua lap secepat mungkin.' },
-  { id: 'stop', name: 'Rem di Garis', desc: 'Lewati garis finis, lalu berhenti sebelum menyentuh batas.' },
+  { id: 'stop', name: 'Rem di Garis', desc: 'Lewati garis finish, lalu berhenti sebelum menyentuh batas.' },
   { id: 'combat', name: 'Tempur', desc: 'Cari musuh dengan radar, lalu jadi yang terakhir bertahan.' },
 ];
 

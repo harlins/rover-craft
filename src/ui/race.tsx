@@ -76,7 +76,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
   const lost = battle ? race.fighter(race.entries[0]).diedAt !== null : false;
   const verdict = battle
     ? battle.done ? `${race.ranking[0].craft.name} menang!` : lost ? `${race.entries[0].craft.name} hancur${practice ? ', sebentar lagi muncul lagi' : ''}` : null
-    : run.finishTime !== null ? (t.closed ? 'Finis!' : 'Berhenti tepat waktu!') : run.dnf;
+    : run.finishTime !== null ? (t.closed ? 'Finish!' : 'Berhenti tepat waktu!') : run.dnf;
   const bad = battle ? lost : !!run.dnf;
   const others = race.together ? race.entries : [e];
 
@@ -98,7 +98,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
     return (
       <main class="results">
         <section>
-          <h1>{!battle && time === null ? `${mine.craft.name} gagal` : race.solo ? `${mine.craft.name} finis` : me === 0 ? `${mine.craft.name} menang` : `${mine.craft.name} posisi ${me + 1}`}</h1>
+          <h1>{!battle && time === null ? `${mine.craft.name} gagal` : race.solo ? `${mine.craft.name} finish` : me === 0 ? `${mine.craft.name} menang` : `${mine.craft.name} posisi ${me + 1}`}</h1>
           {battle && !armed && <p>Rover ini belum punya senjata. Pasang satu di langkah Komponen.</p>}
           {mine.run.dnf && <p>{mine.run.dnf}. Coba lihat sensornya di practice.</p>}
           {rank === 1 && beaten && <p>Rekor baru di {t.name}!</p>}
