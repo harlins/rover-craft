@@ -6,6 +6,7 @@ import type { Contact, Craft, WeaponSpec } from './types';
 
 export const BATTLE_LIMIT = 90;
 const RESPAWN = 2.5;
+const SPAWN_SPREAD = 1.5;
 const FLAME_HALF_ANGLE = 14;
 const MISSILE_SPEED = 21;
 const MISSILE_TURN = 95;
@@ -46,11 +47,12 @@ export class Battle implements Rivals {
   missiles: Missile[] = [];
   fx: Fx[] = [];
   private nextId = 0;
+  private rng: () => number;
 
   constructor(crafts: Craft[], public arena: Track, seed = 1, public endless = false) {
-    // Which corner everyone gets depends on the seed, so one tuned opening does not win forever.
-    const rng = mulberry32(seed);
-    const starts = [...arena.starts];
+    // Corner, exact spot and heading all depend on the seed: a craft has to find its enemy, not just drive ahead.
+    const rng = (this.rng = mulberry32(seed));
+    const starts = arena.starts.map((s) => this.scatter(s));
     for (let i = starts.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
       [starts[i], starts[j]] = [starts[j], starts[i]];
@@ -59,6 +61,12 @@ export class Battle implements Rivals {
       run: new Run(craft, arena, seed + i, endless, starts[i], this),
       damage: 0, kills: 0, diedAt: null, lastHitBy: null, cool: {}, drained: false,
     }));
+  }
+
+  /** Somewhere inside the start ring, facing anywhere. */
+  private scatter(s: Pose): Pose {
+    const [a, r] = [this.rng() * Math.PI * 2, Math.sqrt(this.rng()) * SPAWN_SPREAD];
+    return { x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r, h: (this.rng() * 2 - 1) * Math.PI };
   }
 
   private others(run: Run) {
@@ -230,7 +238,7 @@ export class Battle implements Rivals {
 
   private revive(f: Fighter) {
     const room = (p: Pose) => Math.min(...this.others(f.run).map((o) => Math.hypot(o.run.x - p.x, o.run.y - p.y)), 99);
-    f.run.place(this.arena.starts.reduce((a, b) => (room(b) > room(a) ? b : a)));
+    f.run.place(this.scatter(this.arena.starts.reduce((a, b) => (room(b) > room(a) ? b : a))));
     f.run.hp = f.run.maxHp;
     f.run.energy = ENERGY_MAX;
     f.diedAt = null;

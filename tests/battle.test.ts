@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CHASSIS_SIZES } from '../src/sim/catalog';
 import { Battle, BATTLE_LIMIT } from '../src/sim/battle';
 import { DUMMIES, FIGHTERS } from '../src/sim/bots';
 import { radarRange } from '../src/sim/catalog';
@@ -63,28 +64,28 @@ describe('weapons', () => {
   it('laser turns its turret first, then hits; it runs on energy', () => {
     const b = duel(gun([part('l', 'laser', 2, 2, { fire: 1, aim: 90 })]), 0, 15);
     run(b, 0.2);
-    expect(b.fighters[1].run.hp).toBe(300);
+    expect(b.fighters[1].run.hp).toBe(CHASSIS_SIZES.M.hp);
     let low = 100;
     for (let i = 0; i < 240; i++) { b.step(); low = Math.min(low, b.fighters[0].run.energy); }
-    expect(b.fighters[1].run.hp).toBeLessThan(300);
+    expect(b.fighters[1].run.hp).toBeLessThan(CHASSIS_SIZES.M.hp);
     expect(low).toBeLessThan(92);
   });
 
   it('flamethrower needs to be close', () => {
     const c = gun([part('f', 'flame', 2, 0, { fire: 1 })]);
-    expect(run(duel(c, 15, 0), 1).fighters[1].run.hp).toBe(300);
+    expect(run(duel(c, 15, 0), 1).fighters[1].run.hp).toBe(CHASSIS_SIZES.M.hp);
     expect(run(duel(c, 7, 0), 1).fighters[1].run.hp).toBeLessThan(280);
   });
 
   it('missile follows a target that is off to the side, but not one behind', () => {
     const c = gun([part('m', 'missile', 2, 2, { fire: 1 })]);
-    expect(run(duel(c, 20, 8), 2).fighters[1].run.hp).toBeLessThan(300);
-    expect(run(duel(c, -20, 0), 2).fighters[1].run.hp).toBe(300);
+    expect(run(duel(c, 20, 8), 2).fighters[1].run.hp).toBeLessThan(CHASSIS_SIZES.M.hp);
+    expect(run(duel(c, -20, 0), 2).fighters[1].run.hp).toBe(CHASSIS_SIZES.M.hp);
   });
 
   it('bricks stop shots', () => {
     const c = gun([part('l', 'laser', 2, 2, { fire: 1, aim: 32 })]);
-    expect(run(duel(c, 22, 14, true), 2).fighters[1].run.hp).toBe(300);
+    expect(run(duel(c, 22, 14, true), 2).fighters[1].run.hp).toBe(CHASSIS_SIZES.M.hp);
   });
 });
 
@@ -139,7 +140,7 @@ describe('battle', () => {
     run(b, 1);
     expect(b.fighters[1].diedAt).not.toBeNull();
     run(b, 2);
-    expect(b.fighters[1].run.hp).toBe(300);
+    expect(b.fighters[1].run.hp).toBe(CHASSIS_SIZES.M.hp);
     expect(b.done).toBe(false);
   });
 });

@@ -9,12 +9,15 @@ for (const { craft } of FIGHTERS) {
     legal(craft);
     for (const a of ARENAS) {
       it(`hurts a moving target in ${a.name} and stays inside`, () => {
-        const b = new Battle([craft, DUMMIES[1]], getTrack(a.id), 2);
-        while (!b.done) {
-          b.step();
-          for (const f of b.fighters) if (!insideArena(b.arena, f.run.x, f.run.y)) throw new Error(`${f.run.craft.name} escaped`);
+        // Seeds 4 and 5 start several bots nose-first in a corner.
+        for (const seed of [2, 4, 5]) {
+          const b = new Battle([craft, DUMMIES[1]], getTrack(a.id), seed);
+          while (!b.done) {
+            b.step();
+            for (const f of b.fighters) if (!insideArena(b.arena, f.run.x, f.run.y)) throw new Error(`${f.run.craft.name} escaped`);
+          }
+          expect(b.fighters[0].damage, `seed ${seed}`).toBeGreaterThan(0);
         }
-        expect(b.fighters[0].damage).toBeGreaterThan(0);
       });
     }
   });
