@@ -5,7 +5,8 @@ import { getTrack, type Track } from '../sim/track';
 import type { Craft } from '../sim/types';
 import type { Stage } from '../render/stage';
 
-export type Show = 'turns' | 'together';
+/** solo: time trial against the record. turns: one after another. together: all at once, as ghosts. */
+export type Show = 'solo' | 'turns' | 'together';
 export interface RaceSetup { trackId: string; practice: boolean; bots: Craft[]; show: Show; /** Bumped to replay the same mission. */ again?: number }
 export interface Entry { craft: Craft; player: boolean; run: Run }
 
@@ -27,7 +28,7 @@ export class Race {
 
   constructor(private stage: Stage, public setup: RaceSetup, player: Craft) {
     this.track = getTrack(setup.trackId);
-    this.entries = this.track.arena ? this.newBattle(player) : [player, ...(setup.practice ? [] : setup.bots)].map((craft, i) => ({ craft, player: i === 0, run: this.newRun(craft) }));
+    this.entries = this.track.arena ? this.newBattle(player) : [player, ...(setup.practice || setup.show === 'solo' ? [] : setup.bots)].map((craft, i) => ({ craft, player: i === 0, run: this.newRun(craft) }));
     if (setup.practice) this.wait = 0.4;
     stage.showTrack(this.track);
     this.mount();
@@ -47,6 +48,7 @@ export class Race {
 
   fighter(e: Entry): Fighter { return this.battle!.fighters.find((f) => f.run === e.run)!; }
 
+  get solo() { return !this.battle && !this.setup.practice && this.setup.show === 'solo'; }
   get together() { return !!this.battle || (this.setup.show === 'together' && !this.setup.practice); }
   get active(): Entry { return this.entries[this.cur]; }
   /** Best known order: finishers by time, then the rest by distance. */

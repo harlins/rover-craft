@@ -41,8 +41,8 @@ export interface PartView {
   animate?: (a: Actuator, dt: number, t: number) => void;
 }
 
-/** Local axes: +x = nose of the craft, +z = right. Base sits at y = 0. */
-export function buildPart(p: Pick<Part, 'id' | 'type' | 'rot' | 'cfg'>): PartView {
+/** Local axes: +x = nose of the craft, +z = right. Base sits at y = 0. `arm` is where a roller's wheel goes, from its base. */
+export function buildPart(p: Pick<Part, 'id' | 'type' | 'rot' | 'cfg'>, arm?: { x: number; z: number }): PartView {
   const def = PARTS[p.type];
   const f = footprint(p.type, p.rot);
   const L = f.h * CELL - 0.05;
@@ -174,6 +174,20 @@ export function buildPart(p: Pick<Part, 'id' | 'type' | 'rot' | 'cfg'>): PartVie
   } else if (def.id === 'finish') {
     add(box(L, 0.12, W, M.dark));
     for (let i = 0; i < 9; i++) add(box(L / 3.2, 0.08, W / 3.2, i % 2 ? M.light : M.dark, ((i % 3) - 1) * (L / 3.2), 0.16, (Math.floor(i / 3) - 1) * (W / 3.2)));
+  } else if (def.id === 'roller') {
+    add(box(L, 0.12, W, M.dark));
+    if (arm) {
+      // forward (or back) past the wheels, then out to the corner that meets the wall
+      add(box(Math.abs(arm.x) + 0.1, 0.08, 0.1, M.metal, arm.x / 2, 0.14, 0));
+      add(box(0.1, 0.08, Math.abs(arm.z) + 0.1, M.metal, arm.x, 0.14, arm.z / 2));
+    }
+    const at = arm ?? { x: 0, z: 0 };
+    const y = arm ? -0.12 : 0.24;
+    const wheel = add(new THREE.Group());
+    wheel.position.set(at.x, y, at.z);
+    wheel.add(cyl(0.2, 0.2, 0.13, M.yellow, 0, 0, 0, 24), cyl(0.1, 0.1, 0.15, M.dark, 0, 0, 0, 5));
+    add(cyl(0.035, 0.035, arm ? 0.34 : 0.2, M.metal, at.x, arm ? 0.02 : 0.2, at.z));
+    animate = (a, dt) => (wheel.rotation.y += dt * a.power * 40);
   } else if (def.id === 'bumper') {
     add(box(L * 0.8, 0.12, W, M.dark));
     const b = add(cyl(0.12, 0.12, W, M.red, 0.08, 0.2));

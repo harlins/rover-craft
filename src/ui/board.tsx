@@ -25,7 +25,7 @@ export function blockLabel(craft: Craft, b: Block): string {
   let s = def.name.replace(' sensor', '');
   if (b.type === 'prox' || b.type === 'sonar') {
     const a = b.cfg.angle ?? 0;
-    s += a === 0 ? ' depan' : Math.abs(a) === 180 ? ' belakang' : ` ${Math.abs(a)}° ${a < 0 ? 'kiri' : 'kanan'}`;
+    s += ` ${a}°`;
     if (same.filter((q) => (q.cfg.angle ?? 0) === a).length < 2) return s;
   }
   return same.length > 1 ? `${s} #${same.indexOf(b) + 1}` : s;
@@ -361,7 +361,7 @@ export function Board({ run, dock }: { run?: Run | null; dock?: boolean }) {
                         onPointerDown={(e) => startWire(e, { block: b.id, port: p.id, dir })}><i />{p.label}</span>
                       {dir === 'out' && run && p.kind === 'number' && <output>{fmt(outVal(b.id, p.id))}</output>}
                       {dir === 'in' && !wired && p.kind === 'number' && (
-                        <NumField id={`${b.id}-${p.id}`} value={b.inp[p.id] ?? p.default ?? 0} bound={b.bind?.[p.id]}
+                        <NumField id={`${b.id}-${p.id}`} value={b.inp[p.id] ?? p.default ?? 0} bound={b.bind?.[p.id]} {...p.span}
                           onValue={(x) => editBlock(b.id, (q) => (q.inp[p.id] = x), `i${b.id}${p.id}`)} onBind={(k) => setBind(b.id, p.id, k)} />
                       )}
                     </div>

@@ -9,7 +9,7 @@ type NodeSpec = [id: string, type: string, col: number, row: number, cfg?: Recor
 const COL = 296;
 
 /** Bots use exactly the same parts and wiring as the player, so they double as templates. */
-function make(
+export function make(
   id: string, name: string, color: string, type: ChassisType, size: ChassisSize,
   parts: PartSpec[], nodes: NodeSpec[], wires: string[],
 ): Craft {
@@ -256,15 +256,6 @@ export const DUMMIES: Craft[] = [
   ], [], ['pl.hit > st.right', 'pr.hit > st.left']),
 ];
 
-/** First craft a new player gets: the smallest wiring that drives itself. */
-export const starterCraft = (id: string): Craft => ({
-  ...make(id, 'Rover Pertama', '#d7263d', 'wheels', 'S', [
-    ['pl', 'prox', 0, 0, { angle: -45 }, { max: 6.5 }],
-    ['pr', 'prox', 2, 0, { angle: 45 }, { max: 6.5 }],
-    ['st', 'steer-s', 1, 1],
-    ['en', 'engine-s', 1, 3],
-  ], [], ['pl.hit > st.right', 'pr.hit > st.left']),
-});
 
 export function emptyCraft(id: string, name: string): Craft {
   return { id, name, color: '#d7263d', chassis: { type: 'wheels', size: 'S' }, parts: [], nodes: [], wires: [] };

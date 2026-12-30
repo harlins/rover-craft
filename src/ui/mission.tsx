@@ -16,6 +16,12 @@ const TYPES: { id: MissionType; name: string; desc: string }[] = [
   { id: 'combat', name: 'Tempur', desc: 'Cari musuh dengan radar, lalu jadi yang terakhir bertahan.' },
 ];
 
+const MODES: { id: Show; name: string; desc: string }[] = [
+  { id: 'solo', name: 'Time trial', desc: 'Sendirian di lintasan, mengejar rekor map ini.' },
+  { id: 'turns', name: 'Gantian', desc: 'Satu per satu dengan bot, lalu waktunya dibandingkan.' },
+  { id: 'together', name: 'Bareng', desc: 'Jalan bersamaan dengan bot. Lawan tembus pandang dan tidak bisa ditabrak.' },
+];
+
 export function Leaderboard({ track, list, mark }: { track: string; list: RecordEntry[]; mark?: number | null }) {
   if (!list.length) return <p class="note">Belum ada rekor. Rover pertama yang berhasil langsung di puncak.</p>;
   return (
@@ -35,8 +41,9 @@ export function Mission({ stage, go, start }: { stage: Stage; go: (s: Screen) =>
   const [type, setType] = useState<MissionType>(MAPS.find((t) => t.id === saved.lastTrack)?.mission ?? 'race');
   const [picked, setPicked] = useState(saved.lastTrack);
   const [bots, setBots] = useState<string[]>([BOTS[0].craft.id, FIGHTERS[0].craft.id]);
-  const [show, setShow] = useState<Show>('turns');
+  const [show, setShow] = useState<Show>('solo');
   const combat = type === 'combat';
+  const alone = !combat && show === 'solo';
   const rivals = combat ? FIGHTERS : BOTS;
   const chosen = rivals.filter((b) => bots.includes(b.craft.id));
   const armed = craft.parts.some((p) => PARTS[p.type].weapon);
@@ -48,7 +55,7 @@ export function Mission({ stage, go, start }: { stage: Stage; go: (s: Screen) =>
 
   const toggle = (id: string) => setBots((b) => (b.includes(id) ? b.filter((x) => x !== id) : chosen.length < 3 ? [...b, id] : b));
   const setup = (practice: boolean): RaceSetup => ({
-    trackId: track.id, practice, show, bots: chosen.map((b) => b.craft),
+    trackId: track.id, practice, show, bots: alone ? [] : chosen.map((b) => b.craft),
   });
 
   return (
@@ -89,7 +96,14 @@ export function Mission({ stage, go, start }: { stage: Stage; go: (s: Screen) =>
         <aside class="go">
           <h2>{track.name}</h2>
           <p>{track.desc}</p>
-          <h3>Lawan <small>pilih 1 sampai 3 bot</small></h3>
+          {!combat && <>
+            <h3>Cara main</h3>
+            <div class="seg" role="group" aria-label="Cara main">
+              {MODES.map((m) => <button key={m.id} aria-pressed={show === m.id} onClick={() => setShow(m.id)}>{m.name}</button>)}
+            </div>
+            <p class="note">{MODES.find((m) => m.id === show)!.desc}</p>
+          </>}
+          {!alone && <><h3>Lawan <small>pilih 1 sampai 3 bot</small></h3>
           <ul class="bots">
             {rivals.map((b) => (
               <li key={b.craft.id}>
@@ -97,16 +111,12 @@ export function Mission({ stage, go, start }: { stage: Stage; go: (s: Screen) =>
                   <i style={{ background: b.craft.color }} /><span><b>{b.craft.name}</b><small>{b.level}</small></span></label>
               </li>
             ))}
-          </ul>
-          {!combat && <div class="seg" role="group" aria-label="Cara main">
-            <button aria-pressed={show === 'turns'} onClick={() => setShow('turns')}>Gantian</button>
-            <button aria-pressed={show === 'together'} onClick={() => setShow('together')}>Bareng</button>
-          </div>}
+          </ul></>}
           {combat && !armed && !need.length && <p class="toast bad">{craft.name} belum punya senjata. <button class="plain" onClick={() => go({ id: 'build', step: 2 })}>Pasang</button></p>}
           {combat && <p class="note">Practice tanpa lawan memakai sasaran latihan yang tidak menembak.</p>}
           {need.length > 0 && <p class="toast bad">{craft.name} masih butuh {need.join(' dan ')}. <button class="plain" onClick={() => go({ id: 'build', step: 2 })}>Pasang</button></p>}
           <div class="actions">
-            <button class="brick red big" disabled={need.length > 0 || !chosen.length} onClick={() => start(setup(false))}>Mulai</button>
+            <button class="brick red big" disabled={need.length > 0 || (!alone && !chosen.length)} onClick={() => start(setup(false))}>Mulai</button>
             <button class="brick white" disabled={need.length > 0} onClick={() => start(setup(true))}>Practice</button>
           </div>
           <h3>Top 10</h3>

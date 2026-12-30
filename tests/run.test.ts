@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BOTS, starterCraft } from '../src/sim/bots';
+import { BOTS } from '../src/sim/bots';
+import { starterCraft } from './starter';
 import { missing, placeError, prune } from '../src/sim/craft';
 import { Run } from '../src/sim/run';
 import { getTrack, TRACKS } from '../src/sim/track';

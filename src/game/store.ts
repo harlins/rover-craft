@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
-import { starterCraft, emptyCraft, blockHeight, isBot } from '../sim/bots';
+import { emptyCraft, blockHeight, isBot } from '../sim/bots';
 import { getTrack } from '../sim/track';
 import { PARTS } from '../sim/catalog';
-import { uid } from '../sim/craft';
+import { uid, upgrade } from '../sim/craft';
 import type { Block, Craft } from '../sim/types';
 
 const KEY = 'rover-craft:v1';
 const TOP = 10;
+const FIRST = 'Rover Pertama';
 
 /** `time` is seconds on tracks and points in arenas. */
 export interface RecordEntry { craftId: string; name: string; color: string; time: number; at: number; bot: boolean }
@@ -21,7 +22,7 @@ interface Saved {
 
 function load(): Saved {
   const fresh = (): Saved => {
-    const c = starterCraft(uid());
+    const c = emptyCraft(uid(), FIRST);
     return { crafts: [c], current: c.id, records: {}, lastTrack: 'oval' };
   };
   try {
@@ -29,6 +30,7 @@ function load(): Saved {
     if (!raw) return fresh();
     const s = { ...fresh(), ...JSON.parse(raw) } as Saved;
     if (!Array.isArray(s.crafts) || !s.crafts.length) return fresh();
+    s.crafts = s.crafts.map(upgrade);
     if (!s.crafts.some((c) => c.id === s.current)) s.current = s.crafts[0].id;
     return s;
   } catch {
@@ -128,7 +130,7 @@ export function copyCraft(src: Craft) {
 
 export function deleteCraft(id: string) {
   let crafts = state.crafts.filter((c) => c.id !== id);
-  if (!crafts.length) crafts = [starterCraft(uid())];
+  if (!crafts.length) crafts = [emptyCraft(uid(), FIRST)];
   if (id === state.current) select(crafts[0].id, { crafts });
   else commit({ crafts });
 }

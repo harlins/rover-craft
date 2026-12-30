@@ -15,7 +15,7 @@ Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap 
 **Build Craft** punya tiga langkah:
 
 1. **Chassis.** Wheels, treads, hover, atau thruster, masing-masing dalam tiga ukuran. Ukuran menentukan jumlah stud, berat, dan batas muatan. Lambungnya sedikit lebih besar dari papan stud, dan bagian itu ikut menabrak dinding.
-2. **Komponen.** Pasang penggerak, sensor, dan senjata di stud, seperti Lego. Klik untuk memasang, geser untuk memindahkan, `R` memutar, `Delete` melepas.
+2. **Komponen.** Pasang penggerak, sensor, dan senjata di stud, seperti Lego. Klik untuk memasang, geser untuk memindahkan, `R` memutar, `Delete` melepas. Di laptop, library, papan stud, dan model 3D tampil berdampingan.
 3. **Wiring.** Tarik kabel dari output (kanan box) ke input (kiri box). Kabel boleh dijatuhkan ke badan box, lalu pilih input-nya.
 
 **Mission** berisi pilihan tipe, lalu map:
@@ -26,7 +26,7 @@ Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap 
 | Rem di Garis | Lewati garis finis, lalu berhenti total sebelum menyentuh batas | Garis Pertama, Dermaga, Bibir Tebing |
 | Tempur | Jadi rover terakhir yang bertahan dalam 90 detik | Alun-Alun, Benteng Gurun, Gang Bata |
 
-Lawan 1 sampai 3 bot. Di lintasan bisa **gantian** atau **bareng** (rover tembus pandang dan tidak bertabrakan). **Practice** tidak ada batas waktu, dan logic board bisa diubah sambil rover jalan. Top 10 tiap map, semua rover, dan namanya tersimpan di `localStorage` browser.
+Di lintasan ada tiga cara main: **time trial** (sendirian mengejar rekor), **gantian**, atau **bareng** (rover tembus pandang dan tidak bertabrakan), dua yang terakhir melawan 1 sampai 3 bot. Tempur selalu melawan 1 sampai 3 bot. **Practice** tidak ada batas waktu, dan logic board bisa diubah sambil rover jalan. Top 10 tiap map, semua rover, dan namanya tersimpan di `localStorage` browser.
 
 ### Tempur
 
@@ -53,17 +53,18 @@ Semua kabel membawa angka. Port **event** (kotak kuning) menyala kalau nilainya 
 
 Contoh tempur paling kecil: `Radar → Musuh` ke `Laser → Tembak`, dan `Radar → Sudut musuh` ke `Laser → Arah`.
 
-Contoh balap paling kecil: `Proximity 45° kiri → Dinding` ke `Steering → Ke kanan`, dan sebaliknya.
+Contoh balap paling kecil: `Proximity -45° → Dinding` ke `Steering → Ke kanan`, dan `Proximity 45°` ke `Ke kiri`. Angle 0° menghadap depan, minus ke kiri, plus ke kanan.
 
 | Sensor | Output |
 | --- | --- |
-| Proximity | Dinding, Kosong, Finis, dan jaraknya; juga Rover lain. Min dan Max juga input, jadi jangkauan bisa berubah saat jalan |
+| Proximity | Dinding, Kosong, Finis, dan jaraknya; juga Rover lain. Range (1 sampai 20 m) juga input, jadi bisa berubah saat jalan |
 | Sonar | Harus di-ping. Gema dinding dan finis datang terpisah sesuai jarak |
 | Line tracker | Geseran terhadap garis tengah |
 | Finish sensor | Lewat garis (sesaat) dan Sudah finis (menetap) |
 | Bearing | Searah, Terbalik, dan sudut koreksi |
 | Radar | Musuh, Kosong, sudut, dan jaraknya. Arah piringan dan laju putarnya adalah input. Makin lebar makin pendek jangkauannya, dan bata menghalangi |
 | Damage sensor | Kena tembak, HP, dan energi |
+| Roller | Kena dinding dan Lepas. Roda samping yang menyusuri dinding; di atas 10 m/s ia mengerem, jadi sensor tetap lebih cepat |
 | Bumper, Speedometer, Gyro | Tabrakan; kecepatan dan ngesot; arah hadap dan laju putar |
 
 Box logika: Timer, Delay, Tahan; Angka, Tambah, Kurang, Kali, Bagi, Terkecil, Terbesar, Absolut, Batas, Random; Banding, Dan, Atau, Bukan, Pilih, Saklar, Variabel, Memori, Counter.

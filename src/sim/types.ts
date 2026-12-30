@@ -12,6 +12,8 @@ export interface PortDef {
   kind: PortKind;
   /** Inputs only: value used while no wire is attached (editable by the player). */
   default?: number;
+  /** Inputs with a known span are shown as a slider. */
+  span?: { min: number; max: number; step: number; unit: string };
 }
 
 export interface FieldDef {
@@ -130,6 +132,8 @@ export interface SensorEnv {
   bearingDeg: number;
   /** Seconds since the last wall contact. */
   sinceBump: number;
+  /** Seconds since this roller last touched a wall. */
+  sinceRoll(id: string): number;
   /** Opponents in line of sight of this block. Always empty outside combat. */
   rivals(blockId: string): Contact[];
   /** Distance to the nearest opponent along a ray, ignoring walls. */

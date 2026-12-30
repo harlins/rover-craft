@@ -1,3 +1,5 @@
+import { upgrade } from '../src/sim/craft';
+import { starterCraft } from './starter';
 import { describe, expect, it } from 'vitest';
 import { LogicRuntime, mulberry32 } from '../src/sim/logic';
 import type { Block, Craft, SensorEnv } from '../src/sim/types';
@@ -5,7 +7,7 @@ import type { Block, Craft, SensorEnv } from '../src/sim/types';
 const DT = 1 / 60;
 const env: SensorEnv = {
   ray: () => 5, rayFinish: () => Infinity, crossings: () => 0, pastFinish: () => false,
-  lineOffset: () => 0, speed: 7, sliding: false, headingDeg: 0, yawRateDeg: 0, bearingDeg: 0, rivals: () => [], rayRival: () => Infinity, ready: () => false, sinceHit: Infinity, hpPct: 100, energyPct: 100, sinceBump: Infinity,
+  lineOffset: () => 0, speed: 7, sliding: false, sinceRoll: () => Infinity, headingDeg: 0, yawRateDeg: 0, bearingDeg: 0, rivals: () => [], rayRival: () => Infinity, ready: () => false, sinceHit: Infinity, hpPct: 100, energyPct: 100, sinceBump: Infinity,
 };
 const n = (id: string, type: string, cfg = {}, inp = {}): Block => ({ id, type, cfg, inp, bx: 0, by: 0 });
 
@@ -94,15 +96,14 @@ describe('logic board', () => {
 });
 
 describe('sensors', () => {
-  it('proximity only reports walls between min and max, and "clear" is its inverse', () => {
-    const { rt, run } = board([], [], [n('in', 'prox', {}, { min: 2, max: 8 }), n('near', 'prox', {}, { min: 6, max: 8 }), n('far', 'prox', {}, { max: 4 })]);
+  it('proximity only reports walls within its range, and "clear" is its inverse', () => {
+    const { rt, run } = board([], [], [n('in', 'prox', {}, { max: 8 }), n('far', 'prox', {}, { max: 4 })]);
     run(1, { ...env, ray: (_i, _a, r) => (5 <= r ? 5 : Infinity) });
     expect([rt.out.in.hit, rt.out.in.clear]).toEqual([1, 0]);
-    expect([rt.out.near.hit, rt.out.near.clear]).toEqual([0, 1]);
     expect([rt.out.far.hit, rt.out.far.clear]).toEqual([0, 1]);
   });
 
-  it('proximity max can be driven by a wire', () => {
+  it('proximity range can be driven by a wire', () => {
     const { rt, run } = board([n('c', 'const', { value: 4 })], ['c.out>p.max'], [n('p', 'prox')]);
     run(1, { ...env, ray: (_i, _a, r) => (5 <= r ? 5 : Infinity) });
     expect(rt.out.p.hit).toBe(0);
@@ -127,4 +128,16 @@ describe('sensors', () => {
     run(1, { ...env, bearingDeg: 170 });
     expect([rt.out.b.ok, rt.out.b.wrong]).toEqual([0, 1]);
   });
+});
+
+it('upgrade drops the old proximity minimum but keeps everything else', () => {
+  const old = starterCraft('s');
+  Object.assign(old.parts[0].inp, { min: 2 });
+  old.parts[0].bind = { min: 0, max: 1 };
+  old.nodes.push(n('c', 'const'), n('k', 'clamp'));
+  old.wires.push({ from: ['c', 'out'], to: ['pl', 'min'] }, { from: ['c', 'out'], to: ['pr', 'max'] });
+  const c = upgrade(old);
+  expect(c.parts[0].inp).toEqual({ max: 6.5 });
+  expect(c.parts[0].bind).toEqual({ max: 1 });
+  expect(c.wires.map((w) => w.to.join('.'))).toEqual(['st.right', 'st.left', 'pr.max']);
 });
