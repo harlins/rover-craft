@@ -4,6 +4,7 @@ import type { RaceSetup } from '../game/race';
 import { currentCraft, getState, setLastTrack, setSound, useStore } from '../game/store';
 import { useMusic } from '../audio/mixer';
 import { tuneFor, WORKSHOP } from '../audio/music';
+import { resumed, useJustUpdated, useUpdates } from '../game/update';
 import { missing } from '../sim/craft';
 import { Stage } from '../render/stage';
 import { Build } from './build';
@@ -22,7 +23,8 @@ export function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [failed, setFailed] = useState(false);
-  const [screen, go] = useState<Screen>({ id: 'menu' });
+  const [screen, go] = useState<Screen>({ id: resumed === 'mission' ? 'mission' : 'menu' });
+  const updated = useJustUpdated();
 
   useEffect(() => {
     try {
@@ -33,6 +35,7 @@ export function App() {
     }
   }, []);
 
+  useUpdates(screen.id);
   useMusic(screen.id === 'race' ? tuneFor(getTrack(screen.setup.trackId)) : WORKSHOP);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -55,6 +58,7 @@ export function App() {
   return (
     <div class="app">
       <canvas ref={canvas} class="stage" />
+      {updated && <p class="updated" role="status">Game sudah diperbarui ke versi terbaru</p>}
       {failed && <p class="fatal">Browser ini tidak bisa menjalankan WebGL. Aktifkan akselerasi hardware atau coba browser lain.</p>}
       {stage && screen.id === 'menu' && <Menu stage={stage} go={go} />}
       {stage && screen.id === 'build' && <Build stage={stage} step={screen.step} go={go} start={start} />}
