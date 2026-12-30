@@ -8,7 +8,7 @@ Game 3D di browser: rakit rover dari bata, sambungkan sensor ke mesin lewat logi
 ![Logic board](docs/board.png)
 ![Pertempuran di Gang Bata](docs/battle.png)
 
-Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap jalan tanpa internet.
+Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap jalan tanpa internet. Versi baru terpasang sendiri: game memeriksanya saat dibuka, saat kamu kembali ke game, saat pindah layar, dan tiap 30 menit, lalu memuat ulang hanya di menu atau daftar mission.
 
 ## Cara main
 
@@ -101,6 +101,6 @@ Simulasi deterministik untuk seed yang sama. Itu sebabnya bot bisa dites tanpa b
 - **Arena baru:** tambah garis luar, bata, dan titik start di `ARENAS` (`src/sim/track.ts`).
 - **Map baru:** tambah titik lintasan di `TRACKS` (`src/sim/track.ts`). Tes otomatis memeriksa dinding dan memastikan bot bisa menyelesaikannya.
 
-PWA: `public/manifest.webmanifest` dan `src/sw.js`. Daftar file offline diisi otomatis saat `npm run build`; service worker tidak aktif di `npm run dev`.
+PWA: `public/manifest.webmanifest` dan `src/sw.js`. Pembaruan otomatis ada di `src/game/update.ts`. Ikonnya dirender dari model 3D game lewat `/tools/icon.html` di server lokal; klik gambarnya untuk mengunduh, lalu simpan ke `public/`. Beri nama file baru kalau ikonnya berubah, karena Android menyimpan ikon menurut alamatnya. Daftar file offline diisi otomatis saat `npm run build`; service worker tidak aktif di `npm run dev`.
 
 Push ke `main` menjalankan tes lalu men-deploy ke GitHub Pages (`.github/workflows/deploy.yml`).

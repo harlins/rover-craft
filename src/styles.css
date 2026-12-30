@@ -195,6 +195,7 @@ button[aria-pressed='true'] small { color: #c9dbe8; }
 .hint { position: absolute; left: 14px; bottom: 14px; max-width: min(520px, 60%); background: #083a66; color: #fff; padding: 9px 13px; border-radius: 6px; font-size: 14px; pointer-events: none; }
 .empty { position: absolute; inset: 40% 0 auto; text-align: center; color: #fff; font-size: 18px; pointer-events: none; }
 
+.updated { position: absolute; left: 50%; top: 14px; translate: -50% 0; z-index: 9; background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 6px; font-weight: 600; max-width: 92vw; pointer-events: none; }
 /* dialogs */
 dialog { width: min(620px, 94vw); max-height: 86vh; border: 1.5px solid var(--line); border-radius: 10px; padding: 20px; background: var(--call); color: var(--ink); overflow: auto; }
 dialog::backdrop { background: #14222d99; }

@@ -22,9 +22,6 @@ export function setupPwa() {
     installed = true;
     changed();
   });
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Mode offline tidak aktif', e)));
-  }
 }
 
 /** Shows the browser's own dialog. False means this browser has none to show, so explain the manual way. */
