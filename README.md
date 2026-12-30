@@ -40,7 +40,11 @@ Di arena, rover padat dan bisa saling dorong. HP tergantung ukuran chassis: 200,
 
 Kalau waktu habis, yang selamat diurutkan menurut damage. Skor = damage + 50 per musuh yang dihancurkan; pemenang mendapat tambahan sisa HP (%) dan sisa detik. Top 10 arena memakai skor ini. Practice tanpa lawan memakai dua sasaran yang tidak menembak, dan rover yang hancur muncul lagi.
 
-Tombol saat balapan: `Spasi` jeda, `C` ganti kamera, `R` ulang (practice).
+Tombol saat balapan: `Spasi` jeda, `C` ganti kamera, `R` ulang (practice), `M` suara mati/nyala.
+
+### Suara
+
+Tiap rover punya suara mesin sendiri: wheels meraung dan berganti gigi, treads berderak, hover berdesing seperti kipas, dan thruster menderu seperti jet. Ukuran chassis, jumlah dan tenaga mesin, serta rover itu sendiri mengubah nadanya. Ban berdecit saat rover ngesot, dan suara rover lain mengecil menurut jarak. Coba **Dengar mesinnya** di langkah Chassis. Volume musik dan efek diatur lewat tombol **Suara** di menu atau saat balapan.
 
 ## Logic board
 
@@ -85,6 +89,7 @@ npm run build    # typecheck lalu build ke dist/
 | `src/sim` | Simulasi murni tanpa DOM: katalog komponen, logic runtime, fisika 60 Hz, lintasan, bot |
 | `src/render` | Three.js: rover, lintasan, kamera |
 | `src/game` | Penyimpanan, undo, rekor, alur balapan |
+| `src/audio` | Musik, mesin, dan efek, semuanya disintesis dengan Web Audio tanpa file suara |
 | `src/ui` | Layar Preact, termasuk logic board |
 
 Simulasi deterministik untuk seed yang sama. Itu sebabnya bot bisa dites tanpa browser, dan "Lewati giliran" memberi hasil yang sama dengan menonton sampai selesai.
@@ -92,6 +97,7 @@ Simulasi deterministik untuk seed yang sama. Itu sebabnya bot bisa dites tanpa b
 - **Komponen atau box baru:** tambah satu entri di `src/sim/catalog.ts`. Komponen juga butuh model di `src/render/parts3d.ts`.
 - **Bentuk chassis:** lambung, roda, dan rantai ada di `src/render/hull.ts`. Ukuran tabrakannya di `HULL` dalam `src/sim/catalog.ts`.
 - **Senjata baru:** entri komponen dengan `weapon`, lalu perilakunya di `src/sim/battle.ts`.
+- **Suara baru:** efek ada di `src/audio/sfx.ts`, warna suara mesin di `engine.ts`, dan lagu ditulis sebagai data di `music.ts`. `racesound.ts` menentukan kapan efek berbunyi.
 - **Arena baru:** tambah garis luar, bata, dan titik start di `ARENAS` (`src/sim/track.ts`).
 - **Map baru:** tambah titik lintasan di `TRACKS` (`src/sim/track.ts`). Tes otomatis memeriksa dinding dan memastikan bot bisa menyelesaikannya.
 

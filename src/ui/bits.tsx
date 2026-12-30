@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { getState, setSound, useStore } from '../game/store';
 import type { TrackDef } from '../sim/track';
 import { getTrack } from '../sim/track';
 import { THEMES } from '../render/track3d';
@@ -15,6 +16,34 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       </header>
       {children}
     </dialog>
+  );
+}
+
+/** Opens the volume settings. */
+export function SoundButton({ class: cls }: { class?: string }) {
+  const { sound } = useStore();
+  const [open, setOpen] = useState(false);
+  const row = (key: 'music' | 'fx', name: string) => (
+    <div class="slider">
+      <div class="inline"><label for={`vol-${key}`}>{name}</label><span>{Math.round(sound[key] * 100)}%</span></div>
+      <input id={`vol-${key}`} type="range" min={0} max={100} step={5} value={sound[key] * 100} disabled={!sound.on}
+        onInput={(e) => setSound({ [key]: e.currentTarget.valueAsNumber / 100 })} />
+    </div>
+  );
+  return (
+    <>
+      <button class={cls} onClick={() => setOpen(true)}>{sound.on ? 'Suara' : 'Suara mati'}</button>
+      {open && (
+        <Dialog title="Suara" onClose={() => setOpen(false)}>
+          <div class="volumes">
+            <button class="brick yellow" aria-pressed={!sound.on} onClick={() => setSound({ on: !getState().sound.on })}>{sound.on ? 'Matikan semua suara' : 'Nyalakan suara'}</button>
+            {row('music', 'Musik')}
+            {row('fx', 'Mesin dan efek')}
+            <p class="note keys">Tombol M mematikan atau menyalakan suara kapan saja.</p>
+          </div>
+        </Dialog>
+      )}
+    </>
   );
 }
 

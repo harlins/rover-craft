@@ -12,18 +12,22 @@ const FIRST = 'Rover Pertama';
 /** `time` is seconds on tracks and points in arenas. */
 export interface RecordEntry { craftId: string; name: string; color: string; time: number; at: number; bot: boolean }
 
+/** Volumes run from 0 to 1. */
+export interface Sound { on: boolean; music: number; fx: number }
+
 interface Saved {
   crafts: Craft[];
   current: string;
   records: Record<string, RecordEntry[]>;
   /** Last mission choices, so "try it" is one click from the wiring board. */
   lastTrack: string;
+  sound: Sound;
 }
 
 function load(): Saved {
   const fresh = (): Saved => {
     const c = emptyCraft(uid(), FIRST);
-    return { crafts: [c], current: c.id, records: {}, lastTrack: 'oval' };
+    return { crafts: [c], current: c.id, records: {}, lastTrack: 'oval', sound: { on: true, music: 0.6, fx: 0.8 } };
   };
   try {
     const raw = localStorage.getItem(KEY);
@@ -135,6 +139,9 @@ export function deleteCraft(id: string) {
   else commit({ crafts });
 }
 
+export const setSound = (s: Partial<Sound>) => commit({ sound: { ...state.sound, ...s } });
+/** For code outside the components; they use useStore. */
+export const onChange = (f: () => void) => void subs.add(f);
 export const setLastTrack = (id: string) => commit({ lastTrack: id });
 
 /** Insert a finished run. Returns its rank (1-10), or null when it did not make the board. */

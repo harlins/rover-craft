@@ -1,3 +1,4 @@
+import { mixer } from '../audio/mixer';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ALL_BOTS } from '../sim/bots';
 import { CHASSIS_SIZES, CHASSIS_TYPES, partList, PARTS } from '../sim/catalog';
@@ -196,6 +197,7 @@ function ChassisStep({ stage, craft, next }: { stage: Stage; craft: Craft; next:
       </div>
       {note && <p class="toast">{note}</p>}
       <StatBars craft={craft} />
+      <button onClick={() => mixer.rev(craft)}>Dengar mesinnya</button>
       <button class="brick yellow" onClick={next}>Lanjut pasang komponen</button>
     </aside>
   );
