@@ -12,7 +12,7 @@ Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap 
 
 ## Cara main
 
-**Build Craft** punya tiga langkah:
+**Build Craft** menawarkan **Rover baru** yang kosong atau melanjutkan rover tersimpan. Merakit punya tiga langkah:
 
 1. **Chassis.** Wheels, treads, hover, atau thruster, masing-masing dalam tiga ukuran. Ukuran menentukan jumlah stud, berat, dan batas muatan. Lambungnya sedikit lebih besar dari papan stud, dan bagian itu ikut menabrak dinding.
 2. **Komponen.** Pasang penggerak, sensor, dan senjata di stud, seperti Lego. Klik untuk memasang, geser untuk memindahkan, `R` memutar, `Delete` melepas. Di laptop, library, papan stud, dan model 3D tampil berdampingan.

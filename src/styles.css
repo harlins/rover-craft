@@ -78,6 +78,7 @@ button[aria-pressed='true'] small { color: #c9dbe8; }
 .panel.wide { width: 380px; }
 .panel h2 { display: flex; align-items: center; gap: 12px; }
 .panel h2 b { font-size: 52px; font-weight: 900; line-height: .8; }
+.panel h2 .new { margin-left: auto; font-size: 14px; white-space: nowrap; }
 .types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .types button { text-align: left; display: grid; align-content: start; gap: 3px; padding: 10px; }
 .types b { font-size: 16px; }
@@ -197,6 +198,11 @@ button[aria-pressed='true'] small { color: #c9dbe8; }
 
 .updated { position: absolute; left: 50%; top: 14px; translate: -50% 0; z-index: 9; background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 6px; font-weight: 600; max-width: 92vw; pointer-events: none; }
 /* dialogs */
+.pick-craft { display: grid; gap: 10px; margin-top: 20px; }
+.pick-craft h3 { margin: 12px 0 0; }
+.pick-craft > button:not(.brick) { display: flex; align-items: center; gap: 10px; text-align: left; min-height: 48px; }
+.pick-craft i { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--line); flex: none; }
+.pick-craft small { margin-left: auto; color: var(--soft); white-space: nowrap; }
 dialog { width: min(620px, 94vw); max-height: 86vh; border: 1.5px solid var(--line); border-radius: 10px; padding: 20px; background: var(--call); color: var(--ink); overflow: auto; }
 dialog::backdrop { background: #14222d99; }
 dialog header { display: flex; justify-content: space-between; align-items: center; }
