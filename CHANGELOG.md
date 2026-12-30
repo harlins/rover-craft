@@ -23,6 +23,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Tempur: posisi dan arah hadap awal diacak. HP per ukuran jadi 240, 320, dan 380 (sebelumnya 200, 300, 420), dan flamethrower lebih kuat (40 per detik, sebelumnya 32).
+- Bot petarung diseimbangkan: radar Naga berputar mencari musuh, Kumbang memakai dua laser, dan semuanya bisa keluar dari pojok arena.
 - Ikon aplikasi baru, dirender dari model 3D rover.
 - Tulisan "Ngesot!" di layar balapan diganti suara decit ban.
 - Proximity sensor memakai satu Range dalam meter, pengganti Min dan Max. Rover lama disesuaikan otomatis: Max jadi Range, dan kabel ke Min dilepas.

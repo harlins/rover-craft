@@ -30,7 +30,7 @@ Di lintasan ada tiga cara main: **time trial** (sendirian mengejar rekor), **gan
 
 ### Tempur
 
-Di arena, rover padat dan bisa saling dorong. HP tergantung ukuran chassis: 200, 300, atau 420. Semua senjata memakai satu energi (maksimal 100, terisi 14 per detik), jadi menembak tanpa melihat musuh membuang tenaga.
+Di arena, rover padat dan bisa saling dorong. Titik start dan arah hadap awalnya diacak tiap pertempuran, jadi rover harus mencari musuhnya dulu. HP tergantung ukuran chassis: 240, 320, atau 380. Semua senjata memakai satu energi (maksimal 100, terisi 14 per detik), jadi menembak tanpa melihat musuh membuang tenaga.
 
 | Senjata | Stud | Sifat |
 | --- | --- | --- |

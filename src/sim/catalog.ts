@@ -7,9 +7,9 @@ const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
 
 /** `load` is the heaviest total of parts (kg) the chassis can carry. */
 export const CHASSIS_SIZES: Record<ChassisSize, { name: string; w: number; h: number; mass: number; drag: number; load: number; hp: number }> = {
-  S: { name: 'Kecil', w: 3, h: 5, mass: 260, drag: 0.88, load: 250, hp: 200 },
-  M: { name: 'Sedang', w: 4, h: 7, mass: 460, drag: 1, load: 480, hp: 300 },
-  L: { name: 'Besar', w: 6, h: 9, mass: 820, drag: 1.22, load: 1000, hp: 420 },
+  S: { name: 'Kecil', w: 3, h: 5, mass: 260, drag: 0.88, load: 250, hp: 240 },
+  M: { name: 'Sedang', w: 4, h: 7, mass: 460, drag: 1, load: 480, hp: 320 },
+  L: { name: 'Besar', w: 6, h: 9, mass: 820, drag: 1.22, load: 1000, hp: 380 },
 };
 
 export const CHASSIS_TYPES: Record<
@@ -347,7 +347,7 @@ const PART_LIST: PartDef[] = [
   weapon({
     id: 'flame', name: 'Flamethrower', w: 1, h: 2, mass: 70,
     desc: 'Damage terbesar, tapi hanya 7 m ke depan dan cepat menghabiskan energi.',
-    weapon: { kind: 'flame', damage: 32, energy: 30, cooldown: 0, range: 7, arc: 25, slew: 120 },
+    weapon: { kind: 'flame', damage: 40, energy: 30, cooldown: 0, range: 7, arc: 25, slew: 120 },
   }),
   weapon({
     id: 'missile', name: 'Missile', w: 2, h: 2, mass: 150,
