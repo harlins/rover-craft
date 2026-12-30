@@ -6,6 +6,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Bagikan rover lewat link atau kode, serta cadangkan dan pulihkan semua rover dan rekor lewat file.
 - Build Craft menanyakan mau membuat rover baru atau melanjutkan yang tersimpan. Rover baru juga ada di langkah Chassis.
 - Build Craft tiga langkah: chassis (4 tipe, 3 ukuran), pemasangan komponen di stud, dan logic board.
 - Sensor proximity, sonar, line tracker, finish, bearing, bumper, speedometer, dan gyro.

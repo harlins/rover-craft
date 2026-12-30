@@ -42,6 +42,10 @@ Kalau waktu habis, yang selamat diurutkan menurut damage. Skor = damage + 50 per
 
 Tombol saat balapan: `Spasi` jeda, `C` ganti kamera, `R` ulang (practice), `M` suara mati/nyala.
 
+### Berbagi dan cadangan
+
+Di **Simpanan**, tombol **Bagikan** membuat link atau kode yang berisi seluruh rover. Yang membukanya mendapat salinan; isi rover ada di belakang tanda `#`, jadi tidak pernah terkirim ke server. **Unduh cadangan** menyimpan semua rover dan rekor ke satu file, dan **Pulihkan dari file** menambahkannya kembali tanpa menimpa rover yang ada.
+
 ### Suara
 
 Tiap rover punya suara mesin sendiri: wheels meraung dan berganti gigi, treads berderak, hover berdesing seperti kipas, dan thruster menderu seperti jet. Ukuran chassis, jumlah dan tenaga mesin, serta rover itu sendiri mengubah nadanya. Ban berdecit saat rover ngesot, dan suara rover lain mengecil menurut jarak. Coba **Dengar mesinnya** di langkah Chassis. Volume musik dan efek diatur lewat tombol **Suara** di menu atau saat balapan.
@@ -97,6 +101,7 @@ Simulasi deterministik untuk seed yang sama. Itu sebabnya bot bisa dites tanpa b
 - **Komponen atau box baru:** tambah satu entri di `src/sim/catalog.ts`. Komponen juga butuh model di `src/render/parts3d.ts`.
 - **Bentuk chassis:** lambung, roda, dan rantai ada di `src/render/hull.ts`. Ukuran tabrakannya di `HULL` dalam `src/sim/catalog.ts`.
 - **Senjata baru:** entri komponen dengan `weapon`, lalu perilakunya di `src/sim/battle.ts`.
+- **Kode rover:** format dan pemeriksaannya di `src/game/share.ts`. Data dari luar dibangun ulang dari nilai yang dikenal dan harus lolos aturan rakit yang sama. Kalau formatnya berubah, pakai awalan baru (`R2.`) dan tetap baca yang lama.
 - **Suara baru:** efek ada di `src/audio/sfx.ts`, warna suara mesin di `engine.ts`, dan lagu ditulis sebagai data di `music.ts`. `racesound.ts` menentukan kapan efek berbunyi.
 - **Arena baru:** tambah garis luar, bata, dan titik start di `ARENAS` (`src/sim/track.ts`).
 - **Map baru:** tambah titik lintasan di `TRACKS` (`src/sim/track.ts`). Tes otomatis memeriksa dinding dan memastikan bot bisa menyelesaikannya.

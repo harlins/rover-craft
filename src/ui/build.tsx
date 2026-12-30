@@ -12,6 +12,7 @@ import type { Stage } from '../render/stage';
 import { partThumbs } from '../render/thumbs';
 import type { Screen } from './app';
 import { Dialog, Studs } from './bits';
+import { craftLine, ShareDialog, Transfer } from './share';
 import { blockLabel, Board, NumField, setBind } from './board';
 
 const COLORS = ['#d7263d', '#e4572e', '#f2b705', '#2e9e4f', '#12a5a0', '#0a6ebd', '#7a4fb5', '#e86a9e', '#f2f5f7', '#2b3238'];
@@ -65,7 +66,7 @@ export function Build({ stage, step, go, start }: { stage: Stage; step: 1 | 2 | 
 function Shelf({ onClose }: { onClose: () => void }) {
   const { crafts, current } = getState();
   const [ask, setAsk] = useState<string | null>(null);
-  const line = (c: Craft) => `${CHASSIS_TYPES[c.chassis.type].name} ${CHASSIS_SIZES[c.chassis.size].name.toLowerCase()}, ${c.parts.length} komponen, ${c.wires.length} kabel`;
+  const [share, setShare] = useState<Craft | null>(null);
   return (
     <Dialog title="Rover tersimpan" onClose={onClose}>
       <p class="note">Setiap perubahan otomatis tersimpan di browser ini.</p>
@@ -73,13 +74,14 @@ function Shelf({ onClose }: { onClose: () => void }) {
         {crafts.map((c) => (
           <li key={c.id} class={c.id === current ? 'cur' : ''}>
             <i style={{ background: c.color }} />
-            <span><b>{c.name}</b><small>{line(c)}</small></span>
+            <span><b>{c.name}</b><small>{craftLine(c)}</small></span>
             {ask === c.id ? (
               <><button class="plain" onClick={() => setAsk(null)}>Batal</button><button class="danger" onClick={() => { deleteCraft(c.id); setAsk(null); }}>Ya, hapus</button></>
             ) : (
               <>
                 {c.id === current ? <em>Aktif</em> : <button onClick={() => { loadCraft(c.id); onClose(); }}>Muat</button>}
                 <button class="plain" onClick={() => copyCraft(c)}>Salin</button>
+                {!isBlank(c) && <button class="plain" onClick={() => setShare(c)}>Bagikan</button>}
                 <button class="plain" onClick={() => setAsk(c.id)}>Hapus</button>
               </>
             )}
@@ -87,6 +89,8 @@ function Shelf({ onClose }: { onClose: () => void }) {
         ))}
       </ul>
       <button class="brick yellow" onClick={() => { newCraft(); onClose(); }}>Rover baru</button>
+      <Transfer onImport={onClose} />
+      {share && <ShareDialog craft={share} onClose={() => setShare(null)} />}
       <h3>Pelajari rover bot</h3>
       <p class="note">Bot dirakit dengan komponen yang sama. Salin, buka wiring-nya, lalu ubah sesukamu.</p>
       <ul class="shelf">
