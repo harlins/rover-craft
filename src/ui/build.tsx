@@ -6,7 +6,7 @@ import { footprint, loadOf, missing, partAt, placeError, prune, slotFull, stats,
 import type { ChassisSize, ChassisType, Craft } from '../sim/types';
 import type { RaceSetup } from '../game/race';
 import {
-  boardSpot, canRedo, canUndo, copyCraft, currentCraft, deleteCraft, editCraft, getState, loadCraft, newCraft, redo, saveFailed, undo,
+  boardSpot, canRedo, canUndo, copyCraft, currentCraft, deleteCraft, editCraft, getState, isBlank, loadCraft, newCraft, redo, saveFailed, undo,
 } from '../game/store';
 import type { Stage } from '../render/stage';
 import { partThumbs } from '../render/thumbs';
@@ -172,7 +172,7 @@ function ChassisStep({ stage, craft, next }: { stage: Stage; craft: Craft; next:
   };
   return (
     <aside class="panel left wide">
-      <h2><b>1</b>Pilih chassis</h2>
+      <h2><b>1</b>Pilih chassis{!isBlank(craft) && <button class="new" onClick={() => { newCraft(); setNote('Rover baru dibuat. Rover sebelumnya ada di Simpanan.'); }}>Rover baru</button>}</h2>
       <div class="types">
         {(Object.keys(CHASSIS_TYPES) as ChassisType[]).map((t) => (
           <button key={t} aria-pressed={craft.chassis.type === t} onClick={() => change(t, craft.chassis.size)}>

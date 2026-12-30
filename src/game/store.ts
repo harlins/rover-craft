@@ -24,6 +24,15 @@ interface Saved {
   sound: Sound;
 }
 
+/**
+ * Early versions started everyone with a wired sample rover. Changing its chassis dropped the steering and engine
+ * but left its two sensors behind, which looked like parts on a brand-new rover. Such a leftover becomes blank.
+ */
+export function dropLeftovers(c: Craft): Craft {
+  const leftover = c.parts.length > 0 && !c.nodes.length && c.parts.every((p) => p.type === 'prox' && (p.id === 'pl' || p.id === 'pr'));
+  return leftover ? { ...c, parts: [], wires: [] } : c;
+}
+
 function load(): Saved {
   const fresh = (): Saved => {
     const c = emptyCraft(uid(), FIRST);
@@ -34,7 +43,7 @@ function load(): Saved {
     if (!raw) return fresh();
     const s = { ...fresh(), ...JSON.parse(raw) } as Saved;
     if (!Array.isArray(s.crafts) || !s.crafts.length) return fresh();
-    s.crafts = s.crafts.map(upgrade);
+    s.crafts = s.crafts.map(upgrade).map(dropLeftovers);
     if (!s.crafts.some((c) => c.id === s.current)) s.current = s.crafts[0].id;
     return s;
   } catch {
@@ -126,6 +135,7 @@ export function freeName(base: string): string {
 
 const addCraft = (c: Craft) => select(c.id, { crafts: [...state.crafts, c] });
 
+export const isBlank = (c: Craft) => !c.parts.length && !c.nodes.length;
 export const newCraft = () => addCraft(emptyCraft(uid(), freeName('Rover Baru')));
 
 export function copyCraft(src: Craft) {
