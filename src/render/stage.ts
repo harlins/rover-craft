@@ -357,6 +357,12 @@ export class Stage {
     });
   }
 
+  /** Direction on the ground plane that is to the right on screen, for stereo sound. */
+  get right() {
+    const m = this.camera.matrixWorld.elements;
+    return { x: m[0], y: m[2] };
+  }
+
   setAlpha(a: number) { this.alpha = a; }
 
   setCam(mode: CamMode) {

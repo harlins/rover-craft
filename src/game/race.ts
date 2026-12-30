@@ -4,6 +4,7 @@ import { DT, Run } from '../sim/run';
 import { getTrack, type Track } from '../sim/track';
 import type { Craft } from '../sim/types';
 import type { Stage } from '../render/stage';
+import { RaceSound } from '../audio/racesound';
 
 /** solo: time trial against the record. turns: one after another. together: all at once, as ghosts. */
 export type Show = 'solo' | 'turns' | 'together';
@@ -24,6 +25,7 @@ export class Race {
   speed = 1;
   paused = false;
   private acc = 0;
+  private sound: RaceSound;
   private seed = Math.floor(Math.random() * 1e9);
 
   constructor(private stage: Stage, public setup: RaceSetup, player: Craft) {
@@ -32,7 +34,11 @@ export class Race {
     if (setup.practice) this.wait = 0.4;
     stage.showTrack(this.track);
     this.mount();
-    stage.onFrame = (dt) => this.advance(dt);
+    this.sound = new RaceSound(this, () => stage.right);
+    stage.onFrame = (dt) => {
+      this.advance(dt);
+      this.sound.update(dt);
+    };
   }
 
   private newRun(craft: Craft) {
@@ -166,5 +172,6 @@ export class Race {
 
   dispose() {
     this.stage.onFrame = null;
+    this.sound.dispose();
   }
 }

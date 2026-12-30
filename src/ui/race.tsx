@@ -6,7 +6,7 @@ import { addRecord, currentCraft, fmtRecord, fmtTime, getState, useStore } from 
 import type { CamMode, Stage } from '../render/stage';
 import { missing } from '../sim/craft';
 import type { Screen } from './app';
-import { TrackMap } from './bits';
+import { SoundButton, TrackMap } from './bits';
 import { Board } from './board';
 import { Leaderboard } from './mission';
 
@@ -151,7 +151,6 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
       </div>
 
       {race.phase === 'countdown' && !practice && <p class="count">{Math.max(1, Math.ceil(race.wait))}</p>}
-      {race.phase !== 'countdown' && run.sliding && !verdict && <p class="slide">Ngesot!</p>}
       {verdict && <p class={`verdict ${bad ? 'bad' : ''}`} role="status">{verdict}{run.finishTime !== null && ` ${fmtTime(run.finishTime)}`}{practice && !battle && <button class="brick yellow" onClick={() => race.restart()}>Ulang dari start</button>}</p>}
 
       <div class={`controls ${practice && open ? 'up' : ''}`}>
@@ -164,6 +163,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
             <button aria-pressed={open} onClick={() => setOpen(!open)}>{open ? 'Tutup board' : 'Buka board'}</button>
           </>
         ) : <button onClick={() => race.skip()}>{race.together || race.solo ? 'Langsung ke hasil' : 'Lewati giliran'}</button>}
+        <SoundButton />
       </div>
       {practice && open && <Board run={race.entries[0].run} dock />}
     </div>

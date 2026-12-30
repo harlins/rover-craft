@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getTrack } from '../sim/track';
 import type { RaceSetup } from '../game/race';
-import { currentCraft, setLastTrack, useStore } from '../game/store';
+import { currentCraft, getState, setLastTrack, setSound, useStore } from '../game/store';
+import { useMusic } from '../audio/mixer';
+import { tuneFor, WORKSHOP } from '../audio/music';
 import { missing } from '../sim/craft';
 import { Stage } from '../render/stage';
 import { Build } from './build';
@@ -29,6 +31,17 @@ export function App() {
       console.error(e);
       setFailed(true);
     }
+  }, []);
+
+  useMusic(screen.id === 'race' ? tuneFor(getTrack(screen.setup.trackId)) : WORKSHOP);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'm' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest?.('input:not([type=range],[type=checkbox]),select,textarea')) return;
+      setSound({ on: !getState().sound.on });
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
   }, []);
 
   const start = (setup: RaceSetup) => {
