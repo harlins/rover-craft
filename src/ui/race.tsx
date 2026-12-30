@@ -146,7 +146,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
       <div class="corner">
         <TrackMap def={t} dots={others.filter((x) => !battle || race.fighter(x).diedAt === null).map((x) => ({ x: x.run.x, y: x.run.y, color: x.craft.color, big: x === e }))} />
         {race.together && (
-          <ul class="watch">{race.ranking.map((x) => <li key={x.craft.id}><button aria-pressed={x === e} onClick={() => race.watch(race.entries.indexOf(x))}><i style={{ background: x.craft.color }} />{x.craft.name}<time>{battle ? `${Math.ceil((x.run.hp / x.run.maxHp) * 100)}%` : x.run.finishTime !== null ? fmtTime(x.run.finishTime) : x.run.dnf ? 'gagal' : `${Math.floor(x.run.fraction * 100)}%`}</time></button></li>)}</ul>
+          <ul class="watch">{race.ranking.map((x) => <li key={x.craft.id}><button aria-pressed={x === e} onClick={() => race.watch(race.entries.indexOf(x))}><i style={{ background: x.craft.color }} /><span>{x.craft.name}</span><time>{battle ? `${Math.ceil((x.run.hp / x.run.maxHp) * 100)}%` : x.run.finishTime !== null ? fmtTime(x.run.finishTime) : x.run.dnf ? 'gagal' : `${Math.floor(x.run.fraction * 100)}%`}</time></button></li>)}</ul>
         )}
       </div>
 
