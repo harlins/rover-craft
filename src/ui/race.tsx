@@ -76,7 +76,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
   const lost = battle ? race.fighter(race.entries[0]).diedAt !== null : false;
   const verdict = battle
     ? battle.done ? `${race.ranking[0].craft.name} menang!` : lost ? `${race.entries[0].craft.name} hancur${practice ? ', sebentar lagi muncul lagi' : ''}` : null
-    : run.finishTime !== null ? (t.closed ? 'Finis!' : 'Berhenti tepat waktu!') : run.dnf;
+    : run.finishTime !== null ? (t.closed ? 'Finish!' : 'Berhenti tepat waktu!') : run.dnf;
   const bad = battle ? lost : !!run.dnf;
   const others = race.together ? race.entries : [e];
 
@@ -98,7 +98,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
     return (
       <main class="results">
         <section>
-          <h1>{!battle && time === null ? `${mine.craft.name} gagal` : race.solo ? `${mine.craft.name} finis` : me === 0 ? `${mine.craft.name} menang` : `${mine.craft.name} posisi ${me + 1}`}</h1>
+          <h1>{!battle && time === null ? `${mine.craft.name} gagal` : race.solo ? `${mine.craft.name} finish` : me === 0 ? `${mine.craft.name} menang` : `${mine.craft.name} posisi ${me + 1}`}</h1>
           {battle && !armed && <p>Rover ini belum punya senjata. Pasang satu di langkah Komponen.</p>}
           {mine.run.dnf && <p>{mine.run.dnf}. Coba lihat sensornya di practice.</p>}
           {rank === 1 && beaten && <p>Rekor baru di {t.name}!</p>}
@@ -146,7 +146,7 @@ export function RaceView({ stage, setup, go, start }: { stage: Stage; setup: Rac
       <div class="corner">
         <TrackMap def={t} dots={others.filter((x) => !battle || race.fighter(x).diedAt === null).map((x) => ({ x: x.run.x, y: x.run.y, color: x.craft.color, big: x === e }))} />
         {race.together && (
-          <ul class="watch">{race.ranking.map((x) => <li key={x.craft.id}><button aria-pressed={x === e} onClick={() => race.watch(race.entries.indexOf(x))}><i style={{ background: x.craft.color }} />{x.craft.name}<time>{battle ? `${Math.ceil((x.run.hp / x.run.maxHp) * 100)}%` : x.run.finishTime !== null ? fmtTime(x.run.finishTime) : x.run.dnf ? 'gagal' : `${Math.floor(x.run.fraction * 100)}%`}</time></button></li>)}</ul>
+          <ul class="watch">{race.ranking.map((x) => <li key={x.craft.id}><button aria-pressed={x === e} onClick={() => race.watch(race.entries.indexOf(x))}><i style={{ background: x.craft.color }} /><span>{x.craft.name}</span><time>{battle ? `${Math.ceil((x.run.hp / x.run.maxHp) * 100)}%` : x.run.finishTime !== null ? fmtTime(x.run.finishTime) : x.run.dnf ? 'gagal' : `${Math.floor(x.run.fraction * 100)}%`}</time></button></li>)}</ul>
         )}
       </div>
 

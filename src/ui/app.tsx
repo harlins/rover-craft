@@ -11,6 +11,7 @@ import { Build } from './build';
 import { Menu } from './menu';
 import { Mission } from './mission';
 import { RaceView } from './race';
+import { Incoming } from './share';
 
 export type Screen =
   | { id: 'menu' }
@@ -60,6 +61,7 @@ export function App() {
       <canvas ref={canvas} class="stage" />
       {updated && <p class="updated" role="status">Game sudah diperbarui ke versi terbaru</p>}
       {failed && <p class="fatal">Browser ini tidak bisa menjalankan WebGL. Aktifkan akselerasi hardware atau coba browser lain.</p>}
+      {stage && screen.id !== 'race' && <Incoming onOpen={() => go({ id: 'build', step: 2 })} />}
       {stage && screen.id === 'menu' && <Menu stage={stage} go={go} />}
       {stage && screen.id === 'build' && <Build stage={stage} step={screen.step} go={go} start={start} />}
       {stage && screen.id === 'mission' && <Mission stage={stage} go={go} start={start} />}

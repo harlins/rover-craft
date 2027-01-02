@@ -212,7 +212,12 @@ dialog h3 { margin-top: 24px; font-size: 18px; }
 .shelf { display: grid; gap: 6px; margin-bottom: 8px; }
 .shelf li { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 6px; padding: 8px 10px; }
 .shelf li.cur { outline: 2.5px solid var(--ink); }
-.shelf span { flex: 1; } .shelf small, .bots small { display: block; line-height: 1.3; }
+.shelf li { flex-wrap: wrap; }
+.code { width: 100%; min-width: 0; font: 14px ui-monospace, monospace; background: #fff; border: 1.5px solid var(--line); border-radius: 6px; padding: 10px; text-overflow: ellipsis; }
+.paste button { flex: none; } .gift { margin-top: 16px; }
+.paste { display: flex; gap: 8px; margin-top: 8px; }
+dialog .actions { margin: 12px 0; }
+.shelf span { flex: 1 1 150px; } .shelf small, .bots small { display: block; line-height: 1.3; }
 .shelf i, .top10 i, .podium i, .bots i, .who i, .watch i { flex: none; width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid #14222d55; }
 .shelf em { font-style: normal; font-weight: 700; padding: 0 10px; }
 
@@ -256,18 +261,19 @@ select { background: #fff; border: 1.5px solid var(--line); border-radius: 6px; 
 .race > * { pointer-events: auto; }
 .hud { position: absolute; inset: 12px 12px auto; display: flex; align-items: flex-start; gap: 12px; pointer-events: none; }
 .hud > * { pointer-events: auto; background: var(--white); border-radius: 6px; }
-.hud > button { border-color: var(--line); }
-.who { display: grid; grid-template-columns: auto auto; gap: 0 8px; align-items: center; padding: 6px 14px 6px 10px; }
-.who small { grid-column: 2; line-height: 1.2; }
+.hud > button { border-color: var(--line); } .hud > :not(.who) { flex: none; }
+.who { display: grid; grid-template-columns: auto minmax(0, auto); gap: 0 8px; align-items: center; padding: 6px 14px 6px 10px; }
+.who { min-width: 0; } .who small { grid-column: 2; line-height: 1.2; }
+.who b, .who small, .watch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clock { position: absolute; left: 50%; translate: -50% 0; padding: 4px 18px; font-size: 38px; font-weight: 800; line-height: 1.2; width: 200px; text-align: center; }
 .gauges { margin-left: auto; display: flex; gap: 20px; padding: 6px 16px; }
 .gauges span { display: grid; text-align: center; min-width: 38px; }
 .gauges small { line-height: 1; } .gauges b { font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .corner { position: absolute; right: 12px; top: 80px; width: 190px; display: grid; gap: 8px; }
 .corner .trackmap { width: 100%; max-height: 170px; background: #ffffffcc; border-radius: 8px; padding: 6px; }
-.watch { display: grid; gap: 4px; }
+.watch { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .watch button { width: 100%; display: flex; align-items: center; gap: 7px; padding: 4px 9px; min-height: 34px; }
-.watch time { margin-left: auto; }
+.watch time { margin-left: auto; flex: none; } .watch span { min-width: 0; }
 .count { position: absolute; inset: 24% 0 auto; text-align: center; font-size: 180px; font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke; pointer-events: none; }
 .verdict { position: absolute; left: 50%; top: 104px; translate: -50% 0; background: var(--white); border: 1.5px solid var(--line); border-radius: 8px; padding: 12px 24px; font-size: 26px; font-weight: 800; display: flex; align-items: center; gap: 16px; white-space: nowrap; }
 .verdict.bad { background: var(--red); color: #fff; }
@@ -289,8 +295,10 @@ select { background: #fff; border: 1.5px solid var(--line); border-radius: 6px; 
   .bar { overflow-x: auto; gap: 4px; }
   .steps button { padding: 6px 8px; } .name { width: 140px; flex: none; }
   .cols { grid-template-columns: minmax(0, 1fr) 320px; }
+  .clock { position: static; translate: none; font-size: 26px; width: 132px; padding: 4px 8px; }
 }
 @media (max-width: 800px) {
+  .shelf span { flex-basis: calc(100% - 34px); }
   .bar > * { flex: none; } .bar .steps { order: -1; } .bar > .plain:first-child { order: -2; }
   .steps { margin: 0; } .steps button { font-size: 0; min-width: 40px; justify-content: center; }
   .maps button > span { flex-wrap: wrap; gap: 4px; } .maps em, .kinds b { white-space: nowrap; } .kinds b { font-size: 15px; } .kinds button { padding: 8px 10px; }
@@ -306,9 +314,15 @@ select { background: #fff; border: 1.5px solid var(--line); border-radius: 6px; 
   .mission { overflow: auto; display: block; } .kinds { margin-bottom: 12px; } .kinds small { display: none; }
   .cols { display: grid; grid-template-columns: 1fr; } .maps, .go { overflow: visible; }
   .maps { grid-template-columns: 1fr 1fr; } .maps .trackmap { height: 100px; }
-  .hud { flex-wrap: wrap; } .clock { position: static; translate: none; font-size: 24px; width: 130px; } .who small { display: none; }
-  .corner { width: 110px; top: 116px; } .controls { flex-wrap: wrap; justify-content: center; width: 96vw; }
-  .verdict { font-size: 18px; white-space: normal; top: 230px; width: 90vw; }
+  /* Stacked, so the map and the ranking always start below the gauges, however tall those are. */
+  .race { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+  .hud, .corner, .verdict { position: static; translate: none; }
+  .hud { flex-wrap: wrap; gap: 8px; } .who { flex: 1 1 0; align-self: stretch; } .who small { display: none; }
+  .clock { font-size: 22px; width: 106px; line-height: 32px; } .gauges { gap: 14px; padding: 6px 12px; }
+  .corner { align-self: flex-end; width: 172px; } .corner .trackmap { width: 110px; justify-self: end; }
+  .controls { flex-wrap: wrap; justify-content: center; width: 96vw; }
+  .verdict { font-size: 18px; white-space: normal; align-self: center; }
+  .count { top: 57%; font-size: 110px; }
   .results { grid-template-columns: 1fr; align-content: start; }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -67,7 +67,7 @@ export const BOTS: BotDef[] = [
   },
   {
     level: 'Lincah',
-    how: 'Mengikuti garis tengah. Gyro meredam ayunan supaya tidak oleng, dan gas turun begitu garis finis terlihat.',
+    how: 'Mengikuti garis tengah. Gyro meredam ayunan supaya tidak oleng, dan gas turun begitu garis finish terlihat.',
     craft: make('bot-capung', 'Capung', '#1c9ad6', 'hover', 'S', [
       ['li', 'line', 1, 0, { view: 4 }],
       ['gy', 'gyro', 0, 0],

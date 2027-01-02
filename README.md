@@ -23,7 +23,7 @@ Bisa dipasang sebagai aplikasi lewat tombol **Install game** di menu, dan tetap 
 | Tipe | Tujuan | Map |
 | --- | --- | --- |
 | Race | Selesaikan 2 lap secepat mungkin | Lapangan Oval, Tanjung Pasir, Kelok Gurun, Gudang Bata, Puncak Salju |
-| Rem di Garis | Lewati garis finis, lalu berhenti total sebelum menyentuh batas | Garis Pertama, Dermaga, Bibir Tebing |
+| Rem di Garis | Lewati garis finish, lalu berhenti total sebelum menyentuh batas | Garis Pertama, Dermaga, Bibir Tebing |
 | Tempur | Jadi rover terakhir yang bertahan dalam 90 detik | Alun-Alun, Benteng Gurun, Gang Bata |
 
 Di lintasan ada tiga cara main: **time trial** (sendirian mengejar rekor), **gantian**, atau **bareng** (rover tembus pandang dan tidak bertabrakan), dua yang terakhir melawan 1 sampai 3 bot. Tempur selalu melawan 1 sampai 3 bot. **Practice** tidak ada batas waktu, dan logic board bisa diubah sambil rover jalan. Top 10 tiap map, semua rover, dan namanya tersimpan di `localStorage` browser.
@@ -41,6 +41,10 @@ Di arena, rover padat dan bisa saling dorong. Titik start dan arah hadap awalnya
 Kalau waktu habis, yang selamat diurutkan menurut damage. Skor = damage + 50 per musuh yang dihancurkan; pemenang mendapat tambahan sisa HP (%) dan sisa detik. Top 10 arena memakai skor ini. Practice tanpa lawan memakai dua sasaran yang tidak menembak, dan rover yang hancur muncul lagi.
 
 Tombol saat balapan: `Spasi` jeda, `C` ganti kamera, `R` ulang (practice), `M` suara mati/nyala.
+
+### Berbagi dan cadangan
+
+Di **Simpanan**, tombol **Bagikan** membuat link atau kode yang berisi seluruh rover. Yang membukanya mendapat salinan; isi rover ada di belakang tanda `#`, jadi tidak pernah terkirim ke server. **Unduh cadangan** menyimpan semua rover dan rekor ke satu file, dan **Pulihkan dari file** menambahkannya kembali tanpa menimpa rover yang ada.
 
 ### Suara
 
@@ -61,10 +65,10 @@ Contoh balap paling kecil: `Proximity -45° → Dinding` ke `Steering → Ke kan
 
 | Sensor | Output |
 | --- | --- |
-| Proximity | Dinding, Kosong, Finis, dan jaraknya; juga Rover lain. Range (1 sampai 20 m) juga input, jadi bisa berubah saat jalan |
-| Sonar | Harus di-ping. Gema dinding dan finis datang terpisah sesuai jarak |
+| Proximity | Dinding, Kosong, Finish, dan jaraknya; juga Rover lain. Range (1 sampai 20 m) juga input, jadi bisa berubah saat jalan |
+| Sonar | Harus di-ping. Gema dinding dan finish datang terpisah sesuai jarak |
 | Line tracker | Geseran terhadap garis tengah |
-| Finish sensor | Lewat garis (sesaat) dan Sudah finis (menetap) |
+| Finish sensor | Lewat garis (sesaat) dan Sudah finish (menetap) |
 | Bearing | Searah, Terbalik, dan sudut koreksi |
 | Radar | Musuh, Kosong, sudut, dan jaraknya. Arah piringan dan laju putarnya adalah input. Makin lebar makin pendek jangkauannya, dan bata menghalangi |
 | Damage sensor | Kena tembak, HP, dan energi |
@@ -97,6 +101,7 @@ Simulasi deterministik untuk seed yang sama. Itu sebabnya bot bisa dites tanpa b
 - **Komponen atau box baru:** tambah satu entri di `src/sim/catalog.ts`. Komponen juga butuh model di `src/render/parts3d.ts`.
 - **Bentuk chassis:** lambung, roda, dan rantai ada di `src/render/hull.ts`. Ukuran tabrakannya di `HULL` dalam `src/sim/catalog.ts`.
 - **Senjata baru:** entri komponen dengan `weapon`, lalu perilakunya di `src/sim/battle.ts`.
+- **Kode rover:** format dan pemeriksaannya di `src/game/share.ts`. Data dari luar dibangun ulang dari nilai yang dikenal dan harus lolos aturan rakit yang sama. Kalau formatnya berubah, pakai awalan baru (`R2.`) dan tetap baca yang lama.
 - **Suara baru:** efek ada di `src/audio/sfx.ts`, warna suara mesin di `engine.ts`, dan lagu ditulis sebagai data di `music.ts`. `racesound.ts` menentukan kapan efek berbunyi.
 - **Arena baru:** tambah garis luar, bata, dan titik start di `ARENAS` (`src/sim/track.ts`).
 - **Map baru:** tambah titik lintasan di `TRACKS` (`src/sim/track.ts`). Tes otomatis memeriksa dinding dan memastikan bot bisa menyelesaikannya.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { emptyCraft, blockHeight, isBot } from '../sim/bots';
-import { getTrack } from '../sim/track';
+import { getTrack, MAPS } from '../sim/track';
+import { cleanColor, cleanCraft, cleanId, cleanName, ShareError } from './share';
 import { PARTS } from '../sim/catalog';
 import { uid, upgrade } from '../sim/craft';
 import type { Block, Craft } from '../sim/types';
@@ -140,6 +141,83 @@ export const newCraft = () => addCraft(emptyCraft(uid(), freeName('Rover Baru'))
 
 export function copyCraft(src: Craft) {
   addCraft({ ...structuredClone(src), id: uid(), name: freeName(`${src.name} salinan`) });
+}
+
+/** Adds a rover from someone else and makes it the active one. */
+export const importCraft = (c: Craft) => addCraft({ ...c, id: uid(), name: freeName(c.name) });
+
+export const backup = (now = new Date()) => JSON.stringify({ app: 'rover-craft', version: 1, at: now.toISOString(), crafts: state.crafts, current: state.current, records: state.records });
+
+export interface Merged { crafts: Craft[]; records: Saved['records']; current: string; added: number; same: number; bad: number; scores: number }
+
+/** Adds what a backup has and we do not. Nothing that is already here is changed or removed, except an unused blank. */
+export function mergeBackup(text: string, now: Pick<Saved, 'crafts' | 'records' | 'current'>): Merged {
+  let raw: any;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    raw = null;
+  }
+  if (raw?.app !== 'rover-craft' || !Array.isArray(raw.crafts)) throw new ShareError('File ini bukan cadangan Rover Craft.');
+  if (raw.version !== 1) throw new ShareError('Cadangan ini dibuat oleh versi game yang lebih baru. Perbarui game, lalu coba lagi.');
+  // Compared without name and ids, because a shared rover gets new ones.
+  const body = (c: Craft) => {
+    const { chassis, color, parts, nodes, wires } = cleanCraft(c);
+    const at = new Map([...parts, ...nodes].map((b, i) => [b.id, i]));
+    return JSON.stringify([chassis, color, [...parts, ...nodes].map((b) => ({ ...b, id: 0 })), wires.map((w) => [at.get(w.from[0]), w.from[1], at.get(w.to[0]), w.to[1]])]);
+  };
+  const known = new Map<string, string>();
+  for (const c of now.crafts) {
+    try { known.set(body(c), c.id); } catch { /* an unusual local craft simply never counts as a duplicate */ }
+  }
+  const out: Merged = { crafts: [...now.crafts], records: { ...now.records }, current: now.current, added: 0, same: 0, bad: 0, scores: 0 };
+  const names = new Set(now.crafts.map((c) => c.name));
+  const ids = new Map<string, string>(); // id in the file -> id here
+  for (const r of raw.crafts.slice(0, 1000)) {
+    try {
+      const c = dropLeftovers(upgrade(cleanCraft(r)));
+      const from = c.id;
+      if (isBlank(c)) continue;
+      const twin = known.get(body(c));
+      if (twin) {
+        ids.set(from, twin);
+        out.same++;
+        continue;
+      }
+      if (isBot(c.id) || out.crafts.some((o) => o.id === c.id)) c.id = uid();
+      for (let n = 2, base = c.name; names.has(c.name); n++) c.name = `${base} ${n}`;
+      names.add(c.name);
+      ids.set(from, c.id);
+      out.crafts.push(c);
+      out.added++;
+    } catch {
+      out.bad++;
+    }
+  }
+  for (const { id: map, arena } of MAPS.map((m) => getTrack(m.id))) {
+    const rows = raw.records && Object.hasOwn(raw.records, map) ? raw.records[map] : [];
+    for (const r of Array.isArray(rows) ? rows.slice(0, 100) : []) {
+      const id = cleanId(r?.craftId);
+      if (!id || typeof r.time !== 'number' || !(r.time > 0 && r.time < 1e6)) continue;
+      const e: RecordEntry = { craftId: ids.get(id) ?? id, name: cleanName(r.name), color: cleanColor(r.color), time: r.time, at: Number(r.at) || 0, bot: isBot(id) };
+      const before = out.records[map] ?? [];
+      const { list } = rankInto(before, e, arena);
+      if (list !== before && list.includes(e)) out.scores++;
+      out.records[map] = list;
+    }
+  }
+  const active = out.crafts.find((c) => c.id === now.current);
+  if (out.added && active && isBlank(active)) {
+    out.current = ids.get(raw.current) ?? out.crafts.at(-1)!.id;
+    out.crafts = out.crafts.filter((c) => c !== active);
+  }
+  return out;
+}
+
+export function restore(text: string): Merged {
+  const m = mergeBackup(text, state);
+  select(m.current, { crafts: m.crafts, records: m.records });
+  return m;
 }
 
 export function deleteCraft(id: string) {
